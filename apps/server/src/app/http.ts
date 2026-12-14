@@ -57,7 +57,7 @@ function createApi({ services, workspace }: Pick<CreateAppOptions, "services" | 
     .route("/", createWebhookRoutes());
 
   const accountRoutes = new Hono<AuthEnv>()
-    .route("/", createAccountRoutes(services))
+    .route("/", createAccountRoutes({ ...services, ownerId: workspace.ownerId }))
     .route("/:id", ownRoutes);
 
   const api = new Hono<AuthEnv>();

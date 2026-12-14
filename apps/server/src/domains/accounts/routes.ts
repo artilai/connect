@@ -26,10 +26,14 @@ const docs = {
   }),
 };
 
-type CreateAccountRoutesOptions = { accounts: AccountsService };
+type CreateAccountRoutesOptions = { accounts: AccountsService; ownerId: string };
 
-export function createAccountRoutes({ accounts }: CreateAccountRoutesOptions) {
+export function createAccountRoutes({ accounts, ownerId }: CreateAccountRoutesOptions) {
   return new Hono<AuthEnv>()
-    .get("/", docs.list, (c) => c.json(accounts.list().map(toAccount)))
-    .get("/:id", docs.read, loadAccount(accounts), (c) => c.json(toAccount(c.var.account)));
+    .get("/", docs.list, (c) =>
+      c.json(accounts.list().map((account) => toAccount({ account, ownerId }))),
+    )
+    .get("/:id", docs.read, loadAccount(accounts), (c) =>
+      c.json(toAccount({ account: c.var.account, ownerId })),
+    );
 }
