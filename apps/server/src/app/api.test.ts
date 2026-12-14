@@ -20,6 +20,27 @@ test("tells an account who it signs in as, the way the CLI reads Artil Cloud", a
   });
 });
 
+test("reads every account as shared and created by whoever runs the server", async () => {
+  const server = await createTestServer();
+  const codex = server.account("Codex");
+  const claude = server.account("Claude");
+
+  const { signedInBy } = z
+    .object({ signedInBy: z.string() })
+    .parse(await (await codex.call("/api/me")).json());
+
+  const shared = { private: false, createdBy: signedInBy };
+
+  expect(await (await codex.call("/api/agents")).json()).toEqual([
+    expect.objectContaining({ id: codex.id, ...shared }),
+    expect.objectContaining({ id: claude.id, ...shared }),
+  ]);
+  expect(await (await codex.call(`/api/agents/${codex.id}`)).json()).toMatchObject({
+    id: codex.id,
+    ...shared,
+  });
+});
+
 test("lists the team with each account's addresses and whether it listens", async () => {
   const server = await createTestServer();
   const codex = server.account("Codex");
