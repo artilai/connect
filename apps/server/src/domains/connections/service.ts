@@ -1,5 +1,6 @@
 import type { EventsService } from "../events/service";
 import type { ConnectionsRepository } from "./repository";
+import type { Runtime } from "./schema";
 
 type CreateConnectionsServiceOptions = {
   connectionsRepository: ConnectionsRepository;
@@ -29,6 +30,21 @@ export function createConnectionsService({
 
     checkIn: connectionsRepository.checkIn,
     isListening: connectionsRepository.isListening,
+
+    findRuntime(accountId: string): Runtime | null {
+      const connection = connectionsRepository.findByAccount(accountId);
+
+      if (!connection) return null;
+
+      const { client, machine } = connection;
+
+      return {
+        kind: "client",
+        client,
+        machine,
+        listening: connectionsRepository.isListening(accountId),
+      };
+    },
   };
 }
 

@@ -1,9 +1,10 @@
 import { z } from "zod";
 
 import type { accounts } from "../../platform/db/schema";
+import { runtimeSchema, type Runtime } from "../connections/schema";
 import type { AuthEnv } from "../tokens/schema";
 
-type AccountRecord = typeof accounts.$inferSelect;
+export type AccountRecord = typeof accounts.$inferSelect;
 
 // The routes of one account hold it, once its own token signed in.
 export type AccountEnv = { Variables: AuthEnv["Variables"] & { account: AccountRecord } };
@@ -18,18 +19,22 @@ export const accountSchema = z
     private: z.boolean().describe("Always false: every account sees the others"),
     createdBy: z.string().describe("Whoever set the server up, who creates every account"),
     createdAt: z.date(),
+    runtime: runtimeSchema
+      .nullable()
+      .describe("Where the agent runs: the client connected to it; null before any connects"),
   })
   .meta({ id: "Agent" });
 
 type Account = z.infer<typeof accountSchema>;
 
-type ToAccountOptions = { account: AccountRecord; ownerId: string };
+type ToAccountOptions = { account: AccountRecord; ownerId: string; runtime: Runtime | null };
 
 export function toAccount({
   account: { id, name, createdAt },
   ownerId,
+  runtime,
 }: ToAccountOptions): Account {
-  return { id, name, icon: "bot", private: false, createdBy: ownerId, createdAt };
+  return { id, name, icon: "bot", private: false, createdBy: ownerId, createdAt, runtime };
 }
 
 type ToMessageUrlOptions = { baseUrl: string; accountId: string };
