@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import { z } from "zod";
 
-import { createTestServer } from "./testing";
+import { connectClient, createTestServer, listen } from "./testing";
 
 test("tells an account who it signs in as, the way the CLI reads Artil Cloud", async () => {
   const server = await createTestServer();
@@ -39,6 +39,34 @@ test("reads every account as shared and created by whoever runs the server", asy
     id: codex.id,
     ...shared,
   });
+});
+
+test("reads where each agent runs: nowhere, then the client connected to it", async () => {
+  const server = await createTestServer();
+  const codex = server.account("Codex");
+
+  async function readRuntime() {
+    const agent = await (await codex.call(`/api/agents/${codex.id}`)).json();
+
+    return z.object({ runtime: z.unknown() }).parse(agent).runtime;
+  }
+
+  expect(await readRuntime()).toBeNull();
+
+  await connectClient(codex, "Codex CLI");
+
+  const runtime = { kind: "client", client: "Codex CLI", machine: "test machine" };
+
+  expect(await readRuntime()).toEqual({ ...runtime, listening: false });
+
+  const stream = await listen(codex, "Codex CLI");
+
+  expect(await readRuntime()).toEqual({ ...runtime, listening: true });
+  expect(await (await codex.call("/api/agents")).json()).toEqual([
+    expect.objectContaining({ id: codex.id, runtime: { ...runtime, listening: true } }),
+  ]);
+
+  stream.close();
 });
 
 test("lists the team with each account's addresses and whether it listens", async () => {

@@ -3,9 +3,10 @@ import { describeRoute } from "hono-openapi";
 import { z } from "zod";
 
 import { jsonResponse } from "../../platform/http/openapi";
+import type { ConnectionsService } from "../connections/service";
 import type { AuthEnv } from "../tokens/schema";
 import { loadAccount } from "./middleware";
-import { accountSchema, toAccount } from "./schema";
+import { accountSchema, toAccount, type AccountRecord } from "./schema";
 import type { AccountsService } from "./service";
 
 const tags = ["Agents"];
@@ -26,14 +27,22 @@ const docs = {
   }),
 };
 
-type CreateAccountRoutesOptions = { accounts: AccountsService; ownerId: string };
+type CreateAccountRoutesOptions = {
+  accounts: AccountsService;
+  connections: ConnectionsService;
+  ownerId: string;
+};
 
-export function createAccountRoutes({ accounts, ownerId }: CreateAccountRoutesOptions) {
+export function createAccountRoutes({
+  accounts,
+  connections,
+  ownerId,
+}: CreateAccountRoutesOptions) {
+  function withRuntime(account: AccountRecord) {
+    return toAccount({ account, ownerId, runtime: connections.findRuntime(account.id) });
+  }
+
   return new Hono<AuthEnv>()
-    .get("/", docs.list, (c) =>
-      c.json(accounts.list().map((account) => toAccount({ account, ownerId }))),
-    )
-    .get("/:id", docs.read, loadAccount(accounts), (c) =>
-      c.json(toAccount({ account: c.var.account, ownerId })),
-    );
+    .get("/", docs.list, (c) => c.json(accounts.list().map(withRuntime)))
+    .get("/:id", docs.read, loadAccount(accounts), (c) => c.json(withRuntime(c.var.account)));
 }
