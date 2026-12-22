@@ -1,4 +1,4 @@
-export const contractVersion = 1;
+export const contractVersion = 2;
 
 type Attachment = { name: string; type: string; size: number };
 
