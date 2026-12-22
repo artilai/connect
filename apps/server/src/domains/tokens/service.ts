@@ -43,7 +43,6 @@ export function createTokensService({ tokensRepository }: CreateTokensServiceOpt
       };
     },
 
-    isValid: (hash: string) => Boolean(tokensRepository.findByHash(hash)),
     listByAccount: tokensRepository.listByAccount,
 
     listByName: tokensRepository.listByName,
