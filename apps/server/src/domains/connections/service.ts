@@ -21,7 +21,6 @@ export function createConnectionsService({
   return {
     findByAccount: connectionsRepository.findByAccount,
 
-    // Connects a client in place of any other; one new to the account hears from its last event on.
     connect: (options: ConnectOptions) =>
       connectionsRepository.connect({
         ...options,

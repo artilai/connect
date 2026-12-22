@@ -20,7 +20,6 @@ export function createSignInsRepository(db: Database) {
 
     findPending: (id: string) => db.select().from(signIns).where(pendingWhere(id)).get(),
 
-    // Gives a pending sign-in its account and the hash of its code, and says whether it did.
     approve: ({ id, accountId, codeHash }: ApproveOptions) =>
       db
         .update(signIns)
@@ -32,7 +31,6 @@ export function createSignInsRepository(db: Database) {
     deny: (id: string) =>
       db.delete(signIns).where(pendingWhere(id)).returning({ id: signIns.id }).all().length > 0,
 
-    // Takes the sign-in a code is for, once: it is gone whatever the client does with it.
     takeByCode: (codeHash: string) =>
       db
         .delete(signIns)

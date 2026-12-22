@@ -13,20 +13,18 @@ type SenderOptions = ChannelOptions & { sender: string };
 
 type RemoveSenderEverywhereOptions = { channel: ChannelKind; sender: string };
 
-// A transaction a change of the lists runs in.
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 type WriteSendersOptions = ChannelOptions & { tx: Transaction; senders: string[] };
 
-// Holds the database's write lock from a change's first read on, so a change another process makes
-// to the lists meanwhile waits for it rather than is undone by it.
+// Takes the write lock from the first read on, so a change another process makes meanwhile waits
+// for it.
 const immediate = { behavior: "immediate" } as const;
 
 function onList({ accountId, channel }: ChannelOptions) {
   return and(eq(access.accountId, accountId), eq(access.channel, channel));
 }
 
-// Writes the list's senders and nothing else of it, like who wakes the agent beside them.
 function writeSenders({ tx, accountId, channel, senders }: WriteSendersOptions) {
   tx.insert(access)
     .values({ accountId, channel, admit: defaultAccess.admit, senders })
@@ -49,8 +47,6 @@ export function createAccessRepository(db: Database) {
         .where(onList(options))
         .get() ?? defaultAccess,
 
-    // Anyone, the team beside the list, or only the list wakes the agent; the list stays as it is,
-    // whatever a command writes to it meanwhile.
     setAdmit: ({ admit, ...options }: SetAdmitOptions) =>
       db
         .insert(access)
@@ -58,7 +54,6 @@ export function createAccessRepository(db: Database) {
         .onConflictDoUpdate({ target: [access.accountId, access.channel], set: { admit } })
         .run(),
 
-    // A sender on the list wakes the agent whoever else does.
     addSender: ({ sender, ...options }: SenderOptions) =>
       db.transaction((tx) => {
         const senders = readSenders(tx, options);
@@ -81,7 +76,6 @@ export function createAccessRepository(db: Database) {
         return true;
       }, immediate),
 
-    // Takes the sender off every account's list on the channel.
     removeSenderEverywhere: ({ channel, sender }: RemoveSenderEverywhereOptions) =>
       db.transaction((tx) => {
         const lists = tx

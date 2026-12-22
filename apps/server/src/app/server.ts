@@ -23,19 +23,13 @@ type StartServerOptions = {
   config: Config;
   databasePath: string;
   migrationsFolder: string;
-  // Opens the server to the internet in public mode.
   tailscale?: Tailscale;
-  // The channels the config loads, beside the Message URL.
   channels: ReadonlyMap<ChannelKind, Channel>;
-  // Reads the hash of the sign-in page's password for each sign-in, so a new one counts at once.
   password: () => Promise<string | null>;
   log: (line: string) => void;
-  // Tests swap it for a fake bucket.
   store?: FileStore;
 };
 
-// Starts the server: the database, the channels, the HTTP API on the local port, and Funnel in public
-// mode. Commands that change the database while it runs show up within a couple of seconds.
 export async function startServer({
   config,
   databasePath,
@@ -46,22 +40,20 @@ export async function startServer({
   log,
   store = config.s3 ? createS3Store(config.s3) : undefined,
 }: StartServerOptions) {
-  // What the server opens closes in reverse when it stops, or at once when starting it fails, so a
-  // server that did not start lets go of its port.
   await using startup = new AsyncDisposableStack();
 
   const database = openDatabase({ path: databasePath, migrationsFolder, secret: config.secret });
 
   startup.defer(() => database.close());
 
-  // The server takes its port first, so a test can ask for any free one; it answers once ready.
+  // The port is taken first, so what else opens can name it; requests wait until the server is
+  // ready.
   let handleRequest: (request: Request) => Response | Promise<Response> = startingResponse;
 
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: config.port,
     fetch: (request) => handleRequest(request),
-    // An event stream stays open, with a heartbeat every few seconds.
     idleTimeout: 60,
   });
 
@@ -119,7 +111,6 @@ export async function startServer({
 
   syncReceivers();
 
-  // A command that changes the database changes its data version, and the receivers follow.
   let dataVersion = database.dataVersion();
 
   const databaseWatcher = setInterval(() => {
@@ -141,14 +132,12 @@ export async function startServer({
       );
   }
 
-  // Also at start, so a server that restarts often still removes them.
   removeExpiredFiles();
 
   const expiredFilesTimer = setInterval(removeExpiredFiles, hour);
 
   startup.defer(() => clearInterval(expiredFilesTimer));
 
-  // Started: the server keeps what it opened until it stops.
   const resources = startup.move();
 
   return {

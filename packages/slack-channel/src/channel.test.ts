@@ -13,7 +13,6 @@ import type {
   SlackTokens,
 } from "./provider";
 
-// What connecting the app takes: its bot token and its app-level token, with a space between.
 const token = "xoxb-1-bot xapp-1-app";
 
 function setup(inbound: SlackEvent[] = []) {
@@ -47,7 +46,6 @@ function setup(inbound: SlackEvent[] = []) {
 
 type Channel = ReturnType<typeof setup>["channel"];
 
-// Starts the channel the way the server does, and returns what it handed the server.
 async function start(channel: Channel) {
   const received: ChannelEvent[] = [];
 
@@ -83,7 +81,6 @@ const outbound: OutboundMessage = {
   thread: "D0ADA0001:1700000000.000100",
 };
 
-// Slack sends through its provider, so it never hands a message back to the server.
 async function deliver() {
   throw new Error("Slack handed a message back to the server");
 }
@@ -248,7 +245,6 @@ test("puts 👀 on a message once the agent reads it, and takes it off once the 
 
   await channel.markRead({ id, token });
   await channel.markAnswered({ id, token });
-  // A bot the account no longer holds has no token to react with.
   await channel.markRead({ id, token: null });
 
   expect(reactions).toEqual([
@@ -271,7 +267,6 @@ test("lists a sender by their email or member id, or everyone in a channel by it
   expect(parsing.parseSender("ada@example.com")).toBe("ada@example.com");
   expect(parsing.parseSender("u0ada0001")).toBe("U0ADA0001");
   expect(parsing.parseSender("#launch")).toBe("#launch");
-  // A channel's messages name it by its #name, so a list naming its id would never match.
   expect(parsing.parseSender("C0LAUNCH01")).toBeNull();
   expect(parsing.parseSender("ada")).toBeNull();
 });
@@ -280,7 +275,6 @@ test("asks for each token after the steps that get it, from a link that makes th
   const parts = parsing.tokenParts("Claude (work)");
   const [first] = parts;
 
-  // The app-level token first, on the page a new app opens on.
   expect(parts.map(({ label }) => label.split(" (")[0])).toEqual(["app-level token", "bot token"]);
   const link = /\[Create the app in Slack\]\((\S+)\)/v.exec(first?.guide ?? "")?.[1] ?? "";
   const manifest = new URL(link).searchParams.get("manifest_json") ?? "";

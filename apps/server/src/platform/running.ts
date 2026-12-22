@@ -4,13 +4,10 @@ import { z } from "zod";
 
 import type { Paths } from "./config";
 
-// Which process serves a data folder and on what port, beside the config, which names the port
-// the server takes only from its next start.
 const runningSchema = z.object({ pid: z.int(), port: z.int() });
 
 type MarkRunningOptions = { paths: Paths; port: number };
 
-// The note goes in whole or not at all, so artil-connect status never reads half of it.
 export async function markRunning({ paths, port }: MarkRunningOptions) {
   const draft = `${paths.running}.${process.pid}.tmp`;
 
@@ -32,7 +29,6 @@ function isAlive(pid: number) {
   }
 }
 
-// The note, or nothing for one that is not a note, like an empty file.
 function readNote(text: string) {
   try {
     return runningSchema.safeParse(JSON.parse(text)).data;
@@ -41,10 +37,8 @@ function readNote(text: string) {
   }
 }
 
-// The port of the server that serves the data folder, if one does. A server that stopped without
-// a word leaves its note behind, with a process that is gone.
+// A killed server leaves its note behind.
 export async function findRunningPort(paths: Paths) {
-  // A missing note reads as an empty one, which is no note.
   const text = await readFile(paths.running, "utf8").catch(() => "");
   const running = readNote(text);
 

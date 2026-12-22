@@ -19,19 +19,15 @@ const api = "https://api.telegram.org";
 
 const timeout = 10 * second;
 
-// Files take longer to move than a message.
 const fileTimeout = minute;
 
-// How long Telegram holds a request for updates open while none come.
 const pollSeconds = 50;
 
 const pollTimeout = (pollSeconds + 10) * second;
 
-// The longest caption a file carries; a longer text goes as a message of its own.
 const maxCaption = 1024;
 
-// How long the rest of an album that tagged the bot still comes along: Telegram sends its files one
-// right after another.
+// Telegram sends an album as one message per file, right after another.
 const albumWindow = minute;
 
 const tokenPattern = /^\d+:[\w\-]+$/v;
@@ -55,7 +51,7 @@ const fileSchema = z.object({
   file_size: z.number().optional(),
 });
 
-// Where Telegram keeps a file for the bot to download; it gives none for a file too big for bots.
+// Telegram gives no path for a file too big for bots.
 const storedSchema = z.object({ file_path: z.string().optional() });
 
 const userSchema = z.object({
@@ -66,7 +62,6 @@ const userSchema = z.object({
   username: z.string().optional(),
 });
 
-// A part of a message's text Telegram marks, like an @mention or a /command.
 const entitySchema = z.object({ type: z.string(), offset: z.number(), length: z.number() });
 
 const messageSchema = z.object({
@@ -77,7 +72,6 @@ const messageSchema = z.object({
   caption: z.string().optional(),
   entities: z.array(entitySchema).optional(),
   caption_entities: z.array(entitySchema).optional(),
-  // The album a file came in, which Telegram sends one message per file.
   media_group_id: z.string().optional(),
   reply_to_message: z
     .object({
@@ -97,21 +91,19 @@ const messageSchema = z.object({
 
 const updateSchema = z.object({ message: messageSchema.optional() });
 
-// An update Telegram hands over on request carries its id, to confirm it by asking past it.
+// Asking Telegram past an update's id confirms it.
 const updatesSchema = z.array(updateSchema.extend({ update_id: z.number() }));
 
 type Message = z.infer<typeof messageSchema>;
 
 type User = z.infer<typeof userSchema>;
 
-// The chats where many people write, as Telegram types them.
 const groupTypes: ReadonlySet<string> = new Set(["group", "supergroup"]);
 
 type Webhook = { url: string; secret_token: string; allowed_updates: string[] };
 
 type UpdatesRequest = { offset: number; timeout: number; allowed_updates: string[] };
 
-// An answer quotes the message it answers, and still goes when Telegram no longer has that message.
 type ReplyParameters = { message_id: number; allow_sending_without_reply: true };
 
 type MessageRequest = {
@@ -120,7 +112,7 @@ type MessageRequest = {
   reply_parameters?: ReplyParameters;
 };
 
-// A bot reacts with one emoji at most, and with none takes its reaction off.
+// A Telegram bot reacts with one emoji at most, and an empty list takes it off.
 type ReactionRequest = {
   chat_id: number;
   message_id: number;
@@ -133,13 +125,11 @@ type CallOptions<T> = {
   token: string;
   method: string;
   schema: z.ZodType<T>;
-  // Files go up as form data, everything else as JSON.
   body?: Webhook | UpdatesRequest | MessageRequest | ReactionRequest | FileRequest | FormData;
   signal?: AbortSignal;
 };
 
 type Options = {
-  // Tests swap it for a fake Telegram.
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
 };
 
@@ -155,11 +145,9 @@ class TelegramError extends Error {
 export function createBotApi({
   fetch = (url, init) => globalThis.fetch(url, init),
 }: Options = {}): TelegramProvider {
-  // The albums in groups that tagged a bot, until when the rest of their files come along.
   const taggedAlbums = new Map<string, number>();
 
-  // In a group, what tags the bot, and the other files of an album that did: Telegram puts the
-  // album's caption, and so the tag, on one of them.
+  // Telegram puts an album's caption, and so the tag, on one of its files.
   function isForBotInGroup({ bot, message }: IsForBotOptions) {
     const now = Date.now();
 
@@ -225,7 +213,6 @@ export function createBotApi({
     }
   }
 
-  // Where Telegram posts a bot's updates, under a secret only the server can derive for each bot.
   type PointOptions = {
     token: string;
     username: string;
@@ -281,8 +268,7 @@ export function createBotApi({
     reply?: ReplyParameters;
   };
 
-  // Files go as documents, which keep their names and bytes: one alone, several as an album, with
-  // the caption under the last.
+  // Telegram keeps the names and bytes of files sent as documents.
   async function sendDocuments({ token, chat, files, caption, reply }: SendDocumentsOptions) {
     const form = new FormData();
     form.set("chat_id", chat);
@@ -330,7 +316,6 @@ export function createBotApi({
 
     const fits = text.length <= maxCaption;
 
-    // A text too long for a caption goes first, and quotes the message the files then follow.
     if (!fits) await sendMessage({ token, chat, text, reply });
 
     return sendDocuments({
@@ -357,8 +342,8 @@ export function createBotApi({
         reaction: emoji ? [{ type: "emoji", emoji }] : [],
       },
     }).catch((cause: unknown) => {
-      // A reaction is only a courtesy, which a group that allows none, a deleted message or a
-      // blocked bot goes without.
+      // Telegram refuses a reaction in a group that allows none, on a deleted message or from a
+      // blocked bot.
       if (cause instanceof TelegramError && (cause.status === 400 || cause.status === 403)) return;
 
       throw cause;
@@ -367,7 +352,6 @@ export function createBotApi({
 
   type DownloadOptions = { token: string; fileId: string };
 
-  // A bot downloads what people send it at a link that holds its token, up to 20 MB a file.
   async function download({ token, fileId }: DownloadOptions) {
     const stored = await call({
       token,
@@ -375,7 +359,7 @@ export function createBotApi({
       schema: storedSchema,
       body: { file_id: fileId },
     }).catch((cause: unknown) => {
-      // Telegram refuses a file a bot may not download, and asking again would not change that.
+      // Telegram answers 400 for a file a bot may not download.
       if (cause instanceof TelegramError && cause.status === 400) return null;
 
       throw cause;
@@ -397,7 +381,6 @@ export function createBotApi({
 
   type DownloadFilesOptions = { message: Message; token: string | null };
 
-  // A message's files with their bytes, while the bot is connected and Telegram hands them over.
   function downloadFiles({ message, token }: DownloadFilesOptions) {
     return Promise.all(
       describeFiles(message).map(async ({ fileId, ...file }): Promise<InboundFile> => {
@@ -410,7 +393,6 @@ export function createBotApi({
 
   type ReadOptions = { bot: string; message?: Message; token: string | null };
 
-  // A private chat with the bot reaches the account, and in a group what tags the bot or answers it.
   async function read({ bot, message, token }: ReadOptions): Promise<TelegramEvent[]> {
     const from = message?.from;
 
@@ -439,9 +421,6 @@ export function createBotApi({
     return bot;
   }
 
-  // Keeps the bot's updates coming until the signal aborts. With a webhook, Telegram posts them once
-  // it takes the webhook; without one, the server asks for them. A failure ends it, and the server
-  // starts it again.
   async function start({ token, webhookUrl, webhookSecret, signal, onEvents }: TelegramUpdates) {
     const { username } = await findBot(token);
 
@@ -515,19 +494,17 @@ function isBotToBotDisabled(cause: unknown) {
   return cause instanceof TelegramError && cause.message.includes("BOT_TO_BOT_DISABLED");
 }
 
-// A message's id in Artil: Telegram numbers a bot's messages in each chat on its own.
+// Telegram numbers a bot's messages in each chat on its own.
 function formatId(chat: number, messageId: number) {
   return `${chat}:${messageId}`;
 }
 
-// A message's chat and its id there, from the id Artil gave it.
 function readId(id: string) {
   const [, chat, messageId] = /^(-?\d+):(\d+)$/v.exec(id) ?? [];
 
   return chat && messageId ? { chat: Number(chat), messageId: Number(messageId) } : undefined;
 }
 
-// What the answer quotes: the message's id in the chat it goes to.
 function replyParameters(replyTo: string | null): ReplyParameters | undefined {
   const messageId = replyTo && readId(replyTo)?.messageId;
 
@@ -548,7 +525,6 @@ function digest(value: string) {
 
 type IsForBotOptions = { bot: string; message: Message };
 
-// What tags the bot, as @bot or /command@bot, or answers one of its messages, in any case.
 function isForBot({ bot, message }: IsForBotOptions) {
   const username = bot.toLowerCase();
   const answered = message.reply_to_message?.from;
@@ -610,14 +586,14 @@ function readQuote({ reply_to_message: reply, quote }: Message) {
 
 type File = z.infer<typeof fileSchema>;
 
-// Telegram names few files, so each kind of file has a name and type to fall back on.
+// Telegram names few files.
 function describeFiles({ document, audio, video, voice, photo }: Message) {
   const files: [File | undefined, string, string][] = [
     [document, "document", "application/octet-stream"],
     [audio, "audio", "audio/mpeg"],
     [video, "video.mp4", "video/mp4"],
     [voice, "voice.ogg", "audio/ogg"],
-    // A photo comes in several sizes, the largest last.
+    // Telegram lists a photo's sizes with the largest last.
     [photo?.at(-1), "photo.jpg", "image/jpeg"],
   ];
 

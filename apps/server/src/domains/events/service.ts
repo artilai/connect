@@ -14,7 +14,6 @@ function toRecord({ id, type, channel, messageId, toThread, createdAt }: EventRo
 
 export function createEventsService({ eventsRepository, bus }: CreateEventsServiceOptions) {
   return {
-    // Tells the account's client a message came.
     add(options: AddOptions) {
       eventsRepository.add(options);
       bus.publish(options.accountId);

@@ -29,8 +29,6 @@ const uuid = z.uuid();
 
 const printable = /^[^\p{Cc}\p{Cf}]+$/v;
 
-// A label a person or a client gives, which the server passes on as it is: a name, a thread, a
-// machine.
 export function labelSchema(name: string, max: number) {
   return z
     .string()
@@ -52,7 +50,6 @@ type DocumentedOptions<Middleware> = {
   middleware: Middleware;
 };
 
-// Marks a middleware with the schema it validates, so the OpenAPI document describes it.
 export function documented<Middleware extends object>({
   target,
   schema,

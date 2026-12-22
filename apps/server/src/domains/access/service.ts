@@ -20,19 +20,14 @@ type DecideOptions = {
   accountId: string;
   channel: ChannelKind;
   from: string;
-  // Another address the sender goes by on the channel, which the list can name in place of from.
   username: string | null;
-  // The group the message came in, which the list can name to let in everyone in it.
   group: string | null;
   fromSelf: boolean;
   fromTeam: boolean;
   fromVerified: boolean;
-  // Whether the sender counts as on the account's list, whatever the list says.
   listed?: boolean;
 };
 
-// Who wakes the agent once anyone or the team is let in or kept out. Anyone takes in the team, so
-// letting anyone in lets the team in too, and keeping the team out keeps anyone out.
 function admitAfter({ current, group, allowed }: AdmitAfterOptions): Admit {
   if (allowed) return group === "anyone" || current === "anyone" ? "anyone" : "team";
 
@@ -42,7 +37,6 @@ function admitAfter({ current, group, allowed }: AdmitAfterOptions): Admit {
 }
 
 export function createAccessService({ accessRepository }: CreateAccessServiceOptions) {
-  // Only the server's accounts reach the Message URL, so it is never open to anyone.
   function setAdmit(options: SetAdmitOptions) {
     if (options.channel === urlChannel.kind && options.admit === "anyone") {
       throw new AppError({
@@ -54,8 +48,6 @@ export function createAccessService({ accessRepository }: CreateAccessServiceOpt
     accessRepository.setAdmit(options);
   }
 
-  // Lets anyone or the team wake the agent beside its list, or keeps them out, and returns who
-  // wakes it then.
   function setGroup({ accountId, channel, group, allowed }: SetGroupOptions) {
     const current = accessRepository.read({ accountId, channel }).admit;
     const next = admitAfter({ current, group, allowed });
@@ -74,8 +66,6 @@ export function createAccessService({ accessRepository }: CreateAccessServiceOpt
     addGroup: (options: GroupOptions) => setGroup({ ...options, allowed: true }),
     removeGroup: (options: GroupOptions) => setGroup({ ...options, allowed: false }),
 
-    // Decides whether a message wakes the agent, by its list for the channel, and who its sender
-    // is to the agent when it does.
     decide({ accountId, channel, listed = false, ...sender }: DecideOptions) {
       const arrival = {
         ...sender,

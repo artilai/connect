@@ -35,7 +35,7 @@ const requestSchema = z.object({
   redirectUri: loopbackCallback,
   challenge: z.string().regex(secret),
   state: z.string().regex(/^[A-Za-z0-9_\-]{32,128}$/v),
-  // Older CLIs ask for an agent account or the person's own; this server signs in accounts only.
+  // Older CLIs send it.
   account: z.boolean().optional(),
 });
 
@@ -47,8 +47,6 @@ const exchangeSchema = z.object({
 
 type CreateCliSignInRoutesOptions = { signIns: SignInsService };
 
-// The artil CLI signs in the way it does with Artil Cloud: it asks for a sign-in, opens the
-// sign-in page in the browser, and trades the code the page sends back for a token.
 export function createCliSignInRoutes({ signIns }: CreateCliSignInRoutesOptions) {
   return new Hono()
     .use(async (c, next) => {

@@ -19,7 +19,6 @@ type CreateFilesServiceOptions = {
 type SaveOptions = {
   accountId: string;
   messageId: string;
-  // A file the channel handed over without its bytes is saved by its description.
   uploads: readonly InboundFile[];
 };
 
@@ -45,7 +44,6 @@ export function createFilesService({ filesRepository, store, log }: CreateFilesS
     });
   }
 
-  // A file's bytes, until it expires.
   async function readContent(file: FileRecord) {
     if (!store || file.key === null || (file.expiresAt && file.expiresAt <= new Date())) {
       return undefined;
@@ -54,8 +52,6 @@ export function createFilesService({ filesRepository, store, log }: CreateFilesS
     return decryptContent(await store.read(file.key));
   }
 
-  // Puts a file in the bucket and says whether it went in. A file that did not is saved by its
-  // description, so the message it came with still arrives.
   async function putInStore({ bytes, ...object }: PutInStoreOptions) {
     if (!store) return false;
 
@@ -70,8 +66,6 @@ export function createFilesService({ filesRepository, store, log }: CreateFilesS
     }
   }
 
-  // Removes files with their bytes. A file the bucket fails to remove keeps its row, so the next
-  // removal of expired files tries it again.
   async function removeFiles(files: readonly FileRecord[]) {
     for (const file of files) {
       try {
@@ -84,7 +78,6 @@ export function createFilesService({ filesRepository, store, log }: CreateFilesS
     }
   }
 
-  // A file that came with a message the account reads, to send on.
   async function readForSending({ fileId, readsMessage }: ReadForSendingOptions): Promise<Upload> {
     if (!store) throw unavailableError();
 
@@ -106,8 +99,6 @@ export function createFilesService({ filesRepository, store, log }: CreateFilesS
 
     readForSending,
 
-    // Reads the files a message to send names, with their bytes: ones the account has, and text
-    // files written for it.
     readAttachments: ({ attachments, ...reader }: ReadAttachmentsOptions): Promise<Upload[]> =>
       Promise.all(
         attachments.map(async (file) => {
@@ -119,7 +110,6 @@ export function createFilesService({ filesRepository, store, log }: CreateFilesS
         }),
       ),
 
-    // What each message tells of its files, in the order they came.
     describeByMessages: (messageIds: readonly string[]) =>
       new Map(
         filesRepository
@@ -128,8 +118,6 @@ export function createFilesService({ filesRepository, store, log }: CreateFilesS
           .map(([messageId, records]) => [messageId, records.map(toMessageAttachment)]),
       ),
 
-    // Saves a message's files: their bytes when the server has a bucket, and their description
-    // either way.
     save: ({ accountId, messageId, uploads }: SaveOptions) =>
       Promise.all(
         uploads.map(async ({ name, type, size, content }) => {
@@ -156,11 +144,9 @@ export function createFilesService({ filesRepository, store, log }: CreateFilesS
       return file && content ? { file, content } : undefined;
     },
 
-    // Removes the expired files: those a message on the Message URL brought before the server kept
-    // its messages, a day after it came.
     removeExpired: (now = new Date()) => removeFiles(filesRepository.listExpired(now)),
 
-    // Removes the bytes of an account's files, before the account's removal deletes their rows.
+    // Runs before the account's rows go: they hold the files' keys in the bucket.
     removeByAccount: (accountId: string) => removeFiles(filesRepository.listByAccount(accountId)),
 
     unavailableError,

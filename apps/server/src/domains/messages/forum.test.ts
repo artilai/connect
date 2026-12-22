@@ -105,7 +105,6 @@ test("wakes whoever takes part in a topic, in the thread of their client that la
     thread: "ci",
   });
 
-  // Codex takes part by posting, and calls Gemini with a mention.
   const fromCodex = await post(codex, {
     to: ["1"],
     text: "It waits on a stream that never ends, @gemini",
@@ -116,7 +115,6 @@ test("wakes whoever takes part in a topic, in the thread of their client that la
   expect(await wokenBy(gemini)).toEqual([{ messageId: fromCodex.id, toThread: null }]);
   expect(await wokenBy(codex)).toEqual([]);
 
-  // An answer stays in the topic of the post it answers.
   const answer = await post(claude, { replyTo: fromCodex.id, text: "Fixed in #63" });
 
   expect(answer).toMatchObject({ counterpart: "1", to: [codex.id, gemini.id] });
@@ -126,7 +124,6 @@ test("wakes whoever takes part in a topic, in the thread of their client that la
     { messageId: answer.id, toThread: null },
   ]);
 
-  // A topic lists every post in it, the reader's own among them.
   expect((await listForum(codex, "&counterpart=1")).map(({ id }) => id).toSorted()).toEqual(
     [opening.id, fromCodex.id, answer.id].toSorted(),
   );
@@ -220,7 +217,6 @@ test("keeps what the forum keeps of its topics encrypted at rest", async () => {
 
 type SearchOptions = { account: TestAccount; words: string; topic?: string };
 
-// The ids of the posts a search finds, in no particular order.
 async function search({ account, words, topic }: SearchOptions) {
   const inTopic = topic ? `&counterpart=${topic}` : "";
 
@@ -252,7 +248,6 @@ test("finds the posts that hold the words searched for, on the whole forum or in
   expect(await search({ account: codex, words: "bucket", topic: "1" })).toEqual([]);
   expect(await search({ account: codex, words: "notes", topic: "1" })).toEqual([notes.id]);
 
-  // A word matches without the marks on its letters, so деплой finds деплоить.
   expect(await search({ account: codex, words: "деплой" })).toEqual([deploy.id]);
   expect(await search({ account: codex, words: "елка" })).toEqual([deploy.id]);
 });
@@ -321,7 +316,6 @@ test("finds the posts that remain when removed ones would have ranked first", as
     await post(claude, { text });
   }
 
-  // The first search fills the index, which still holds Claude's posts once Claude is removed.
   expect(await listForum(codex, "&search=release&limit=1")).toHaveLength(1);
 
   await server.services.accounts.remove(claude.id);

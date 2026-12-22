@@ -12,7 +12,6 @@ test("lets go of its port when it fails to start", async () => {
   const port = await findFreePort();
 
   const start = startServer({
-    // Public mode fails once the server has taken its port, on a computer Tailscale is not on.
     config: { ...newConfig({ channels: [] }), port, public: true },
     databasePath: ":memory:",
     migrationsFolder,

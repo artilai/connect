@@ -6,12 +6,8 @@ import { channel as urlChannel } from "@artil/url-channel";
 
 import type { ChannelKind } from "./schema";
 
-// A kind names the channel in commands and in the path its provider posts to.
 const kindPattern = /^[a-z][a-z0-9\-]*$/v;
 
-// What a channel says of itself: its kind, and the version of the contract it was built for, which
-// Channel gives every channel that extends it. A channel from before the contract had versions has
-// none, which counts as 0.
 const identitySchema = z.looseObject({
   kind: z.string().regex(kindPattern, "A channel's kind is lowercase letters, digits and dashes"),
   contractVersion: z.int().default(0),
@@ -36,7 +32,6 @@ function contractMismatch({ kind, builtFor }: ContractMismatchOptions) {
 
 type CheckChannelOptions = { specifier: string; channel: unknown };
 
-// The channel, once it is built for this server's version of the contract.
 function checkChannel({ specifier, channel }: CheckChannelOptions) {
   const identity = identitySchema.safeParse(channel);
 
@@ -63,8 +58,6 @@ function checkChannel({ specifier, channel }: CheckChannelOptions) {
 
 type ImportChannelOptions = { specifier: string; dataDir: string };
 
-// A module whose export named channel is a channel, found from the data folder by its path or
-// package name, so a package someone installs there resolves.
 async function importChannel({ specifier, dataDir }: ImportChannelOptions) {
   let path: string;
 
@@ -85,12 +78,9 @@ async function importChannel({ specifier, dataDir }: ImportChannelOptions) {
 type LoadChannelsOptions = {
   specifiers: readonly string[];
   dataDir: string;
-  // The channels the server comes with, which the config names by their kind.
   builtInChannels: readonly Channel[];
 };
 
-// The channels the config names, one of each kind; the Message URL is the server's own, so the
-// config cannot load another.
 export async function loadChannels({ specifiers, dataDir, builtInChannels }: LoadChannelsOptions) {
   const channels = new Map<ChannelKind, Channel>();
 

@@ -20,7 +20,6 @@ export function createEventsRepository(db: Database) {
         .values({ accountId, ...event })
         .run(),
 
-    // The newest events, newest first.
     listLatest: (accountId: string) =>
       db
         .select()
@@ -30,7 +29,6 @@ export function createEventsRepository(db: Database) {
         .limit(latestCount)
         .all(),
 
-    // The events that followed the cursor, oldest first.
     listAfter: ({ accountId, cursor }: ListAfterOptions) =>
       db
         .select()

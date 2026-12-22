@@ -3,7 +3,6 @@ import { join } from "node:path";
 
 import { $ } from "bun";
 
-// The migrations must hold together, and cover every change to the schema.
 const root = new URL("..", import.meta.url).pathname;
 
 const checked = await $`bun drizzle-kit check`.cwd(root).nothrow().quiet();

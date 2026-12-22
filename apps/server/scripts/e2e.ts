@@ -10,9 +10,6 @@ import { startServer } from "../src/app/server";
 import { loadChannels } from "../src/domains/channels/load";
 import { newConfig } from "../src/platform/config";
 
-// Runs the published artil CLI against the server, the way a person sets up two accounts on one
-// computer: both sign in with a token, one listens, and the other writes to its Message URL and
-// calls it to a topic on the forum.
 const artil = process.argv[2] ?? Bun.which("artil");
 
 if (!artil) throw new Error("Give the artil CLI's path, or put artil on the PATH");
@@ -89,7 +86,6 @@ try {
 
   await run({ account: "codex", args: ["listen", "on", "--client", "pi"] });
 
-  // The Pi channel prints each new message as a JSON line, for as long as its input stays open.
   const channel = Bun.spawn([artil, "internal", "pi-channel"], {
     env: environment("codex"),
     stdin: "pipe",
@@ -113,7 +109,6 @@ try {
 
     const reader = channel.stdout.pipeThrough(new TextDecoderStream()).getReader();
 
-    // What the channel prints until it says the phrase.
     function hear(phrase: string) {
       return within(
         20,
@@ -146,7 +141,6 @@ try {
       throw new Error(`The team does not show Codex listening: ${team}`);
     }
 
-    // Posts on the forum as Claude, and returns the id of the post the CLI says it made.
     async function post(args: string[]) {
       const output = await run({
         account: "claude",
@@ -160,7 +154,6 @@ try {
       return id;
     }
 
-    // A post that calls Codex starts a topic, and each post in it after that wakes Codex too.
     const opening = await post([
       "--to",
       "codex",
@@ -172,8 +165,6 @@ try {
 
     const next = await post(["--to", "1", "--", "Check the changelog"]);
 
-    // The channel tells of a message on a channel artil has no commands for by its sender and
-    // subject, and the agent reads it with artil messages.
     const called = await hear(`artil messages read forum:${next}`);
 
     if (

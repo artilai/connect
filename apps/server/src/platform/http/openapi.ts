@@ -6,8 +6,7 @@ import { errorBodySchema } from "@artil/errors";
 
 type ResponseSchema = Parameters<typeof resolver>[0];
 
-// A response is described as an open object, the way Artil Cloud describes its own, so a client
-// built against one keeps reading the other; hono-openapi would close it by default.
+// hono-openapi closes response objects by default, where Artil Cloud's are open.
 const openObjects = { options: { io: "input" } };
 
 export function jsonResponse(description: string, schema: ResponseSchema) {
@@ -19,7 +18,6 @@ export function jsonResponse(description: string, schema: ResponseSchema) {
 
 const methods = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 
-// Every error is a 4XX or 5XX status with the same body, named so clients can type it.
 const failure = {
   description: "The request failed; the error says why",
   content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },

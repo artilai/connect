@@ -30,19 +30,14 @@ import type { FileStore } from "../platform/storage";
 
 type CreateServicesOptions = {
   db: Database;
-  // Signs file links, so only this server makes ones it accepts.
   secret: string;
-  // Where clients reach the server, which file links point at.
   baseUrl: string;
-  // The server's address on the internet, where providers post; none in local mode.
   publicUrl?: string;
   store?: FileStore;
-  // The channels the config loads; the server carries the Message URL itself.
   channels: ReadonlyMap<ChannelKind, Channel>;
   log: (line: string) => void;
 };
 
-// Every domain's service, which routes, tools and commands work with; repositories stay inside.
 export function createServices({
   db,
   secret,
@@ -57,7 +52,6 @@ export function createServices({
 
   const access = createAccessService({ accessRepository: createAccessRepository(db) });
 
-  // Every channel behind the one interface, whatever carries its messages.
   const channels = createChannelsService({
     channels: new Map<ChannelKind, Channel>([...loadedChannels, [urlChannel.kind, urlChannel]]),
     stateRepository: createChannelStateRepository(db),

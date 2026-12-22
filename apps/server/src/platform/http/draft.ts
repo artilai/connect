@@ -43,9 +43,6 @@ async function toUpload(file: File): Promise<Upload> {
   };
 }
 
-// A message to send comes as JSON, or as multipart form data when files from disk come with it.
-// The schema reads the message, and readDraft and draftForm are the middleware that read and
-// document both forms.
 export function createDraftReader<Schema extends z.ZodType>(schema: Schema) {
   type SendBody = { draft: z.output<Schema>; files: Upload[] };
 
@@ -90,8 +87,7 @@ export function createDraftReader<Schema extends z.ZodType>(schema: Schema) {
     return { draft: unwrapDraft(schema.safeParse(json)), files: [] };
   }
 
-  // A client sends either json or form. Hono's client types a union of the two as a function it
-  // cannot call, so both are optional here.
+  // Hono types a union of the two as a function it cannot call, so both are optional.
   type DraftInput = {
     in: { json?: z.input<Schema>; form?: FormInput };
     out: { json: SendBody };
@@ -111,7 +107,6 @@ export function createDraftReader<Schema extends z.ZodType>(schema: Schema) {
       }),
     }),
 
-    // Documents the multipart form of a send; readDraft reads it.
     draftForm: documented({
       target: "form",
       schema: formSchema,

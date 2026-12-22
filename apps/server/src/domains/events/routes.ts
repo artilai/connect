@@ -55,7 +55,6 @@ type CreateEventRoutesOptions = {
 export function createEventRoutes({ events, connections }: CreateEventRoutesOptions) {
   return new Hono<AccountEnv>()
     .get("/", docs.list, validateQuery(listSchema), (c) => {
-      // Without a cursor the latest events come; the cursor 0 lists them from the first.
       const { after = null } = c.req.valid("query");
       const accountId = c.var.account.id;
 
@@ -84,7 +83,6 @@ export function createEventRoutes({ events, connections }: CreateEventRoutesOpti
         });
       }
 
-      // A connection hears what came since it connected, or since the last event it was sent.
       return streamEvents({
         c,
         events,

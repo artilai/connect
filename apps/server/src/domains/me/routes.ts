@@ -15,8 +15,7 @@ const signedIn = {
     .describe("The agent the token acts as, or null for a member"),
 };
 
-// The shape and words are Artil Cloud's, which clients compare oneOf variants by; the member half
-// stays for them, though this server signs accounts in only.
+// Clients of Artil Cloud tell the variants apart by both, so the member one stays.
 const meSchema = z
   .discriminatedUnion("kind", [
     z.object({
@@ -29,7 +28,6 @@ const meSchema = z
     z.object({
       kind: z.literal("identity"),
       identityId: z.string(),
-      // Whoever set the server up, who approves every sign-in.
       signedInBy: z
         .uuid()
         .describe("The member who made the token, such as by approving a sign-in"),

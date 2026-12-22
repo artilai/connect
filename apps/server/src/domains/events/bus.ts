@@ -1,6 +1,5 @@
 type Listener = () => void;
 
-// Tells the streams of an account that it has a new event; the one server process writes them all.
 export function createEventBus() {
   const listeners = new Map<string, Set<Listener>>();
 

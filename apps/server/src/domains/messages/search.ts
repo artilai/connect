@@ -18,7 +18,6 @@ export type SearchQuery = Omit<MessageFilter, "before" | "limit"> & {
 
 const shortestWord = 2;
 
-// Each word widens the match, so a long query would hold up the server.
 const mostWords = 10;
 
 const indexedColumns = {
@@ -33,7 +32,6 @@ const indexedColumns = {
 
 type IndexedMessage = Pick<MessageRow, keyof typeof indexedColumns>;
 
-// What the index keeps of a message, in an FTS5 table that searches only its words.
 const entries = sqliteTable("entries", {
   id: text("id").notNull(),
   accountId: text("account_id").notNull(),
@@ -43,10 +41,9 @@ const entries = sqliteTable("entries", {
   words: text("words").notNull(),
 });
 
-// An insert of many entries at once is faster than one each, within SQLite's limit on values.
+// SQLite limits how many values one insert takes.
 const entriesPerInsert = 1000;
 
-// Folds case and drops the marks on letters, so ё matches е.
 function folded(value: string) {
   return value.normalize("NFD").replaceAll(/\p{M}/gv, "").toLowerCase();
 }
@@ -88,8 +85,7 @@ function toEntry(message: IndexedMessage) {
   };
 }
 
-// Any of the words, each as the start of a word. They hold only letters and digits, so they need no
-// escaping.
+// FTS5 takes words of only letters and digits without escaping.
 function matchesAny(words: readonly string[]) {
   return sql`${entries} match ${words.map((word) => `"${word}"*`).join(" OR ")}`;
 }
@@ -105,8 +101,6 @@ function createIndex() {
   return drizzle({ client });
 }
 
-// Messages are encrypted at rest, so their words are indexed in memory. The first search indexes
-// every message, and each message added after it joins the index.
 export class MessageSearch {
   readonly #db: Database;
 
@@ -129,8 +123,6 @@ export class MessageSearch {
 
     if (!found.stale) return found.rows;
 
-    // A message removed from the database, as with its account, stays in the index until a search
-    // finds it gone, and then the index is built anew.
     this.#fill();
 
     return this.#search(query).rows;
@@ -157,7 +149,6 @@ export class MessageSearch {
     this.#filled = true;
   }
 
-  // The messages the index finds, best match first, and whether the database still has them all.
   #search({ words, limit, accountId, channel, direction, counterpart }: SearchQuery) {
     const ids = this.#index
       .select({ id: entries.id })
@@ -171,7 +162,6 @@ export class MessageSearch {
           eqIfGiven(entries.counterpart, counterpart),
         ),
       )
-      // Of equally good matches, the newest first.
       .orderBy(sql`rank`, sql`rowid desc`)
       .limit(limit)
       .all()

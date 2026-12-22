@@ -5,7 +5,6 @@ import type { TokensService } from "../tokens/service";
 import type { SignInsRepository } from "./repository";
 import type { NewSignIn, SignInRecord } from "./schema";
 
-// Anyone who reaches the server may ask to sign in, so the sign-ins waiting at once are capped.
 const maxPending = 500;
 
 type CreateSignInsServiceOptions = { signInsRepository: SignInsRepository; tokens: TokensService };
@@ -20,7 +19,6 @@ type ExchangeOptions = {
   clientId?: string;
 };
 
-// What a client signing in through the CLI is named, the way Artil Cloud names it.
 function tokenNameFor({ kind, clientName }: SignInRecord) {
   return kind === "cli" ? `artil on ${clientName}` : clientName;
 }
@@ -43,7 +41,6 @@ export function createSignInsService({ signInsRepository, tokens }: CreateSignIn
     findPending: signInsRepository.findPending,
     deny: signInsRepository.deny,
 
-    // Gives the sign-in its account and returns the code the client trades for a token.
     approve({ id, accountId }: ApproveOptions) {
       const code = randomSecret();
 
@@ -52,7 +49,6 @@ export function createSignInsService({ signInsRepository, tokens }: CreateSignIn
         : undefined;
     },
 
-    // Trades a code once for a token of the account chosen, if the client proves it asked for it.
     exchange({ kind, code, verifier, redirectUri, clientId }: ExchangeOptions) {
       const signIn = signInsRepository.takeByCode(hashSecret(code));
 

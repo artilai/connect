@@ -58,7 +58,6 @@ test("takes one channel of each kind, and leaves url to the Message URL", async 
 });
 
 test("refuses a shared channel that connects addresses to a provider", async () => {
-  // The echo channel connects addresses, and here says it is shared besides.
   const shared = channelModule("echo").replace(
     'name = "Echo";',
     'name = "Echo";\n  shared = true;',
@@ -75,7 +74,6 @@ test("refuses a channel built for another version of the contract, saying which 
   const cases = [
     {
       kind: "older",
-      // A channel from before the contract had versions, which counts as version 0.
       source: `export const channel = { kind: "older" };\n`,
       builtFor: 0,
       update: "update the older channel to one built for version 1",

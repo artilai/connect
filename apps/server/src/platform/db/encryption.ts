@@ -10,17 +10,12 @@ const nonceLength = 12;
 
 const tagLength = 16;
 
-// One server runs in a process, so the key its database and bucket encrypt with is the process's.
 let key: Buffer | undefined;
 
-// The key comes from the server's secret, under a name of its own, so nothing the secret signs
-// gives it away.
 export function initEncryption(secret: string) {
   key = Buffer.from(hkdfSync("sha256", secret, "", "encryption", keyLength));
 }
 
-// A text column the database keeps encrypted. Each value names its column, so one moved to
-// another column does not decrypt.
 export function encryptedText(table: string, column: string) {
   const label = `${table}.${column}`;
 
@@ -35,7 +30,6 @@ function encryptText(plaintext: string, label: string) {
   return encryptBytes(Buffer.from(plaintext, "utf8"), label).toString("base64url");
 }
 
-// Bytes kept outside the database, like a file in the bucket, under the same key as the columns.
 export function encryptBytes(bytes: Uint8Array, label: string) {
   const nonce = randomBytes(nonceLength);
   const cipher = createCipheriv(algorithm, activeKey(label), nonce);

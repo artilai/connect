@@ -54,7 +54,6 @@ const draftFields = draftSchema.shape;
 
 type DescribedChannel = Pick<Channel, "kind" | "name" | "labels">;
 
-// The send tool's input, which tells agents the server's channels and whom each sends to.
 function sendSchemaFor(channels: readonly DescribedChannel[]) {
   return draftSchema.extend({
     ...actingAccountField,
@@ -99,7 +98,6 @@ function toMessageSummary({
   return {
     id,
     channel,
-    // A message in a group comes from the group, and its author wrote it.
     from: counterpart,
     fromName: counterpartName,
     author,

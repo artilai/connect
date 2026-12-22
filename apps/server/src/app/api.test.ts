@@ -88,7 +88,6 @@ test("lists the team with each account's addresses and whether it listens", asyn
 
   const team = await (await codex.call("/api/team")).json();
 
-  // Every account has its address by itself on each channel that connects none, its id.
   function ownAddresses(id: string) {
     return [
       { channel: "forum", value: id },

@@ -1,5 +1,3 @@
-// The Slack app an account connects, as Slack's app manifest describes it: a bot named after the
-// account, on Socket Mode, that hears direct messages and mentions and answers them, with files.
 function buildManifest(account: string) {
   // Slack names a bot in lowercase letters, digits, dots, dashes and underscores.
   const bot =
@@ -42,8 +40,7 @@ function buildManifest(account: string) {
   };
 }
 
-// A link that opens Slack's app creation with the account's app described already. Brackets are
-// encoded too, which encodeURIComponent leaves, since a Markdown link ends at one.
+// A Markdown link ends at a bracket, which encodeURIComponent leaves.
 export function newAppLink(account: string) {
   const manifest = encodeURIComponent(JSON.stringify(buildManifest(account)))
     .replaceAll("(", "%28")

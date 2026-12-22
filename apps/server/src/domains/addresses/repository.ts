@@ -20,7 +20,6 @@ type FindOrAddOptions = { accountId: string; channel: ChannelKind; value: string
 
 const connectedWhere = isNotNull(addresses.token);
 
-// Each lookup finds connected addresses only; a disconnected one stays only for its messages.
 export function createAddressesRepository(db: Database) {
   function findByValue({ channel, value }: FindByValueOptions) {
     return db
@@ -55,7 +54,6 @@ export function createAddressesRepository(db: Database) {
 
     findByAccount,
 
-    // The account that holds the address now, if one does.
     findHolder: ({ channel, value }: FindByValueOptions) =>
       db
         .select({ accountId: addresses.accountId, name: accounts.name })
@@ -64,9 +62,6 @@ export function createAddressesRepository(db: Database) {
         .where(and(eq(addresses.channel, channel), eq(addresses.value, value), connectedWhere))
         .get(),
 
-    // Gives the account the address in place of its other one on the channel, which it lets go of;
-    // a row the account held before comes back, and a new one keeps another account's messages
-    // apart.
     connect({ accountId, channel, value, token }: ConnectOptions) {
       return db.transaction((tx) => {
         const replaced = tx
@@ -109,8 +104,6 @@ export function createAddressesRepository(db: Database) {
       });
     },
 
-    // An address the server gives the account by itself, like its Message URL, which takes no token;
-    // the first time the server needs it adds it.
     findOrAdd: ({ accountId, channel, value }: FindOrAddOptions) =>
       db
         .select()
@@ -124,7 +117,6 @@ export function createAddressesRepository(db: Database) {
         )
         .get() ?? db.insert(addresses).values({ accountId, channel, value }).returning().get(),
 
-    // Keeps the address and its messages, without the token that lets it send.
     disconnect(options: FindByAccountOptions) {
       const address = findByAccount(options);
 

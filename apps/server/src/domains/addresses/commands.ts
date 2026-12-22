@@ -14,7 +14,6 @@ import type { AddressesService } from "./service";
 type AddressCommandsOptions = {
   accounts: AccountsService;
   addresses: AddressesService;
-  // Reads what a channel asks for to connect, like a bot's token.
   readSecret: ReadSecret;
   confirm: Confirm;
   out: (line: string) => void;
@@ -22,7 +21,6 @@ type AddressCommandsOptions = {
 
 type TokenQuestionsOptions = { channel: Channel; account: string };
 
-// What connecting an address of the channel for the account asks, as a secret is read.
 export function tokenQuestions({ channel, account }: TokenQuestionsOptions) {
   return {
     message: `${channel.name} ${channel.labels.token ?? "token"}`,
@@ -33,8 +31,6 @@ export function tokenQuestions({ channel, account }: TokenQuestionsOptions) {
   };
 }
 
-// An account's addresses on the channels, which the commands name by their kind:
-// artil-connect account connect claude telegram.
 export function createAddressCommands({
   accounts,
   addresses,

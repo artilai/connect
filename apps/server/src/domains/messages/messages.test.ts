@@ -208,7 +208,7 @@ test("answers a message the way it came", async () => {
   ]);
 });
 
-// Receipts go out once the agent has gone on, so a test lets them through before it looks.
+// The server waits for no receipt, so a test lets them through before it looks.
 function receiptsShown() {
   return Bun.sleep(0);
 }
@@ -304,7 +304,6 @@ test("wakes the client thread that wrote what a message answers, or else the las
 
   await sendFrom("review");
 
-  // The second message goes a minute later, so it is the last one.
   setSystemTime(new Date(Date.now() + minute));
 
   try {
@@ -345,7 +344,6 @@ test("answers in the provider's thread a message is in, and wakes the client thr
 
   if (!question) throw new Error("Ada's question did not come");
 
-  // The review thread answers in Ada's thread, and the deploy thread writes to her later, outside it.
   await codex.json(`/api/agents/${codex.id}/messages`, {
     replyTo: question.id,
     text: "On it",
@@ -367,7 +365,6 @@ test("answers in the provider's thread a message is in, and wakes the client thr
 
   server.testChannel.queue("codex", { id: "2", ...fromAda, text: "Thanks", thread: "launch" });
   server.testChannel.queue("codex", { id: "3", ...fromAda, text: "Anything else?" });
-  // A thread no client thread wrote in wakes the last one that wrote to her.
   server.testChannel.queue("codex", { id: "4", ...fromAda, text: "Ship it", thread: "release" });
   await server.deliverQueued();
 
@@ -683,7 +680,6 @@ test("finds the account's messages that hold the words searched for", async () =
 
   await server.deliverQueued();
 
-  // Another account's post on the forum is the forum's, so it stays out of Codex's own messages.
   await claude.json(`/api/agents/${claude.id}/messages`, {
     channel: "forum",
     text: "The release is out",

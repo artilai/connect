@@ -20,7 +20,6 @@ const docs = {
 
 type CreateChannelRoutesOptions = { channels: ChannelsService };
 
-// The server's channels as a client reads them, at /api/agents/<id>/channels.
 export function createChannelRoutes({ channels }: CreateChannelRoutesOptions) {
   return new Hono<AccountEnv>().get("/", docs.list, (c) => c.json(channels.list().map(toChannel)));
 }

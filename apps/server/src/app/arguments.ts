@@ -12,11 +12,9 @@ type Choice = { value: string; label: string };
 type ChooseOptions = {
   message: string;
   choices: readonly Choice[];
-  // What to say when there is nothing to choose from.
   none: string;
 };
 
-// Picks one of the choices in a terminal; undefined when the person stops.
 async function choose({ message, choices, none }: ChooseOptions) {
   if (choices.length === 0) throw new AppError({ code: "invalid_input", message: none });
 
@@ -30,19 +28,12 @@ function toChoice(value: string): Choice {
 }
 
 type ChooserOptions = {
-  // The arguments given before the one to choose.
   given: ReadonlyMap<string, string>;
-  // The channel --channel names, if it does.
   channel?: string;
 };
 
-// Picks an argument a command line left out.
 type Chooser = (options: ChooserOptions) => Promise<string | undefined>;
 
-// What a terminal offers for an argument a command line left out, by the argument's name, or by
-// the command and the name where one command offers something else: the server's accounts, the
-// channels an account connects to, the clients it is signed in to, who wrote to it and was kept out,
-// and who is on its list. A name stays for the command line to give.
 export function createArgumentChoosers({
   accounts,
   channels,
@@ -110,7 +101,6 @@ export function createArgumentChoosers({
         });
       },
     ],
-    // What disallow takes away: whoever is on the list, and anyone or the team where they come in.
     [
       "account disallow who",
       ({ given, channel: kind }) => {

@@ -16,8 +16,6 @@ type OpenCommandContextOptions = {
   out: (line: string) => void;
 };
 
-// What a command that changes the server works with: the same database the running server uses,
-// which picks the change up on its own.
 export async function openCommandContext({
   paths,
   config,
@@ -40,7 +38,6 @@ export async function openCommandContext({
     db: database.db,
     secret: config.secret,
     baseUrl: localUrl,
-    // Removing an account removes its files from the bucket.
     store: config.s3 ? createS3Store(config.s3) : undefined,
     channels,
     log: out,
@@ -52,7 +49,6 @@ export async function openCommandContext({
     paths,
     out,
 
-    // Where agents reach the server, to tell them how to sign in.
     baseUrl: async () => (config.public && tailscale ? tailscale.publicUrl() : localUrl),
 
     close: () => database.close(),

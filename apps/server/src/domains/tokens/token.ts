@@ -2,7 +2,6 @@ import { hashSecret, randomSecret } from "../../platform/crypto";
 
 const prefix = "artil_";
 
-// Tokens look like Artil Cloud's, so the CLI reads them the same way.
 export function mintToken() {
   const token = prefix + randomSecret();
 

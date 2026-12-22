@@ -3,14 +3,10 @@ import { minute } from "@artil/utils/time";
 const maxFailures = 5;
 
 type CreatePasswordCheckOptions = {
-  // Reads the hash the server keeps, so a new password counts at once; without one, the sign-in
-  // page asks for no password.
   hash: () => Promise<string | null>;
   now?: () => number;
 };
 
-// The password the sign-in page asks for, with a pause after a few wrong guesses so nobody can try
-// many.
 export function createPasswordCheck({ hash, now = Date.now }: CreatePasswordCheckOptions) {
   let failures: number[] = [];
 
@@ -38,7 +34,6 @@ export function createPasswordCheck({ hash, now = Date.now }: CreatePasswordChec
 
 export type PasswordCheck = ReturnType<typeof createPasswordCheck>;
 
-// The sign-in page's password is at least 8 characters long.
 export function validatePassword(password: string | undefined) {
   return (password?.length ?? 0) >= 8 ? undefined : "Use at least 8 characters";
 }

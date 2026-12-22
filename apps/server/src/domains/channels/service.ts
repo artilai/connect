@@ -17,7 +17,6 @@ type CheckLimitsOptions = {
   files: readonly Pick<OutboundFile, "name" | "size">[];
 };
 
-// What a message carries, against what its channel takes.
 export function checkLimits({ channel, text, files }: CheckLimitsOptions) {
   const { name, limits } = channel;
   const { fileSize } = limits;
@@ -42,12 +41,10 @@ export function checkLimits({ channel, text, files }: CheckLimitsOptions) {
 type CreateChannelsServiceOptions = {
   channels: ReadonlyMap<ChannelKind, Channel>;
   stateRepository: ChannelStateRepository;
-  // The server's address on the internet, where providers post; none in local mode.
   publicUrl?: string;
   secret: string;
 };
 
-// The server's channels, which the rest of the server reaches by their kind.
 export function createChannelsService({
   channels,
   stateRepository,
@@ -66,14 +63,11 @@ export function createChannelsService({
 
     find: (kind: ChannelKind) => channels.get(kind),
 
-    // Where the channel's provider posts to the server; none on a computer nothing can reach.
     webhookUrl: (kind: ChannelKind) => publicUrl && `${publicUrl}/api/channels/${kind}`,
 
-    // Each channel signs with a secret of its own, so none can make what another accepts.
     webhookSecret: (kind: ChannelKind) =>
       createHmac("sha256", secret).update(`channel:${kind}`).digest("base64url"),
 
-    // A channel a person names by its kind, as the commands take one.
     get(kind: ChannelKind) {
       const channel = channels.get(kind);
 

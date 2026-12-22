@@ -20,20 +20,15 @@ const api = "https://slack.com/api";
 
 const timeout = 10 * second;
 
-// Files take longer to move than a message.
 const fileTimeout = minute;
 
-// The most of a thread a mention carries above its text.
 const maxQuotes = 20;
 
-// The largest file the server downloads, since it holds each whole in memory; a larger one comes
-// described, without its bytes.
 const maxDownload = 20_000_000;
 
 const answerSchema = z.object({
   ok: z.boolean(),
   error: z.string().optional(),
-  // The scope a method needs that the app was not given.
   needed: z.string().optional(),
 });
 
@@ -43,7 +38,6 @@ const botInfoSchema = z.object({ bot: z.object({ app_id: z.string() }) });
 
 const connectionSchema = z.object({ url: z.string() });
 
-// How Slack greets a Socket Mode connection, naming the app it is for.
 const helloSchema = z.object({
   type: z.literal("hello"),
   connection_info: z.object({ app_id: z.string() }),
@@ -66,7 +60,7 @@ const userSchema = z.object({
 
 const memberSchema = z.object({ user: z.object({ id: z.string() }) });
 
-// Where the next page of a list starts. Slack sends warnings in the same place, without a cursor.
+// Slack sends warnings in the same place, without a cursor.
 const nextPageSchema = z.object({ next_cursor: z.string().optional() }).optional();
 
 const channelsSchema = z.object({
@@ -76,14 +70,13 @@ const channelsSchema = z.object({
 
 const conversationSchema = z.object({ channel: z.object({ name: z.string() }) });
 
-// A message in a thread: by a person, or by an app that has no member id.
+// An app's message may have no member id.
 const replySchema = z.object({
   user: z.string().optional(),
   bot_profile: z.object({ name: z.string() }).optional(),
   text: z.string(),
 });
 
-// A page of a thread's messages, oldest first.
 const repliesSchema = z.object({
   messages: z.array(replySchema),
   response_metadata: nextPageSchema,
@@ -93,7 +86,7 @@ const fileSchema = z.object({
   name: z.string().optional(),
   mimetype: z.string().optional(),
   size: z.number().optional(),
-  // Where the bot downloads the file; Slack gives none for a file it no longer shows.
+  // Slack gives none for a file it no longer shows.
   url_private_download: z.string().optional(),
 });
 
@@ -104,13 +97,10 @@ const eventSchema = z.object({
   user: z.string().optional(),
   text: z.string().optional(),
   ts: z.string().optional(),
-  // The timestamp of the message that starts the thread this one is in.
   thread_ts: z.string().optional(),
   files: z.array(fileSchema).optional(),
 });
 
-// What Slack sends over Socket Mode: a greeting, an envelope it waits for the server to
-// acknowledge, or a request to connect again.
 const envelopeSchema = z.object({
   type: z.string(),
   envelope_id: z.string().optional(),
@@ -121,43 +111,36 @@ const payloadSchema = z.object({ event: eventSchema });
 
 type Event = z.infer<typeof eventSchema>;
 
-// A page of a list, with where the next one starts.
 type Page = { response_metadata?: { next_cursor?: string } };
 
 type File = z.infer<typeof fileSchema>;
 
-// The messages people write, as Slack types them: plain, with files, or a reply in a thread that
-// shows in the channel too. Edits, deletions and the like are not.
+// Slack marks edits, deletions and the like with other subtypes.
 const writtenSubtypes: ReadonlySet<string | undefined> = new Set([
   undefined,
   "file_share",
   "thread_broadcast",
 ]);
 
-// What Slack answers a reaction that is on or off already, or a message no longer there, which a
-// reaction, only a courtesy, goes without.
+// Slack refuses a reaction that is on or off already, or on a message that is gone.
 const settledReactions: ReadonlySet<string> = new Set([
   "already_reacted",
   "no_reaction",
   "message_not_found",
 ]);
 
-// A method's arguments, which Slack takes as a form; one that is a list goes as JSON.
+// Slack takes a method's arguments as a form, with a list as JSON.
 type Params = Record<string, string | undefined>;
 
 type CallOptions<T> = { token: string; method: string; schema: z.ZodType<T>; params?: Params };
 
 type Options = {
-  // Tests swap it for a fake Slack.
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
-  // How often the server pings Slack over Socket Mode; tests make it quick.
   heartbeat?: number;
 };
 
-// A call Slack refused, with its reason, like invalid_auth.
 class SlackError extends Error {}
 
-// What connecting says when Slack refuses one of the app's tokens.
 function refused(token: string) {
   return (cause: unknown): never => {
     throw cause instanceof SlackError
@@ -174,7 +157,6 @@ export function createWebApi({
   fetch = (url, init) => globalThis.fetch(url, init),
   heartbeat = 30 * second,
 }: Options = {}): SlackProvider {
-  // Posts to Slack, failing plainly when Slack cannot be reached.
   function post(url: string, init: RequestInit) {
     return fetch(url, { method: "POST", ...init }).catch((cause: unknown) => {
       throw new Error("Slack could not be reached", { cause });
@@ -206,7 +188,6 @@ export function createWebApi({
     return schema.parse(body);
   }
 
-  // A list Slack hands over a page at a time.
   async function* pages<T extends Page>({ params, ...options }: CallOptions<T>) {
     let cursor = "";
 
@@ -218,7 +199,6 @@ export function createWebApi({
     } while (cursor);
   }
 
-  // The app a Socket Mode connection is for, as Slack names it when it greets the connection.
   async function appOfConnection(url: string) {
     const { promise, resolve, reject } = Promise.withResolvers<string>();
     const socket = new WebSocket(url);
@@ -249,7 +229,6 @@ export function createWebApi({
     }
   }
 
-  // Checks both tokens, and that they are one app's, and returns the bot's username.
   async function connect({ bot, app }: SlackTokens) {
     const { user: username, bot_id: botId } = await call({
       token: bot,
@@ -269,7 +248,6 @@ export function createWebApi({
       appOfConnection(url),
     ]);
 
-    // Tokens of two apps would read one app's messages and answer them as the other's bot.
     if (connectionApp !== found.app_id) {
       throw new AppError({
         code: "invalid_input",
@@ -283,7 +261,6 @@ export function createWebApi({
 
   type FindPersonOptions = { token: string; user: string };
 
-  // Who a person is, by their member id; only that when Slack does not tell more.
   async function findPerson({ token, user }: FindPersonOptions): Promise<SlackPerson> {
     const found = await call({
       token,
@@ -302,7 +279,6 @@ export function createWebApi({
 
   type FindGroupOptions = { token: string; channel: string };
 
-  // A channel by its id and its name, when Slack tells it.
   async function findGroup({ token, channel }: FindGroupOptions) {
     const found = await call({
       token,
@@ -316,9 +292,7 @@ export function createWebApi({
 
   type DownloadOptions = { token: string; url: string; type: string };
 
-  // A bot downloads what people send it with its token. Slack has the message as delivered by then,
-  // so a file it does not hand over comes described, without its bytes, rather than holding the
-  // message back.
+  // Slack has the message as delivered by now, so a file it refuses must not hold the message back.
   async function download({ token, url, type }: DownloadOptions) {
     try {
       const response = await fetch(url, {
@@ -342,7 +316,6 @@ export function createWebApi({
 
   type DownloadFilesOptions = { token: string; files: File[] };
 
-  // A message's files with their bytes, while Slack hands them over.
   function downloadFiles({ token, files }: DownloadFilesOptions) {
     return Promise.all(
       files.map(async (file): Promise<InboundFile> => {
@@ -364,8 +337,6 @@ export function createWebApi({
     ts: string;
   };
 
-  // What was said in a thread before a mention, since the bot last wrote there, which the bot does
-  // not hear otherwise; none when Slack does not hand the thread over.
   async function findQuotes({ token, botId, channel, thread, ts }: FindQuotesOptions) {
     const replies = pages({
       token,
@@ -390,14 +361,11 @@ export function createWebApi({
     );
   }
 
-  // The bot by its member id, which its own messages come from, and its username.
   type Bot = { id: string; username: string };
 
   type ReadOptions = { bot: Bot; token: string; event: Event };
 
-  // A direct message with the bot reaches the account, and in a channel what mentions the bot.
-  // Slack sends the first as a message and the second as an app_mention; in a direct message only
-  // the message counts, so a mention there comes once.
+  // Slack sends a mention in a direct message as a message too, so only the message counts there.
   async function read({ bot, token, event }: ReadOptions): Promise<SlackEvent[]> {
     const { type, subtype, channel, user, ts, thread_ts: threadTs } = event;
 
@@ -407,8 +375,6 @@ export function createWebApi({
 
     if (type !== (direct ? "message" : "app_mention")) return [];
 
-    // A direct message brings the bot everything, so only a mention in a channel's thread quotes
-    // what came before it.
     const inChannelThread = !direct && threadTs && threadTs !== ts;
 
     const [sender, group, files, quotes] = await Promise.all([
@@ -441,11 +407,7 @@ export function createWebApi({
     onEvent: (event: Event) => Promise<void>;
   };
 
-  // Takes what Slack sends over one Socket Mode connection. Each envelope is acknowledged as it
-  // comes, within the three seconds Slack waits, and its event taken after, in order, so Slack never
-  // waits on a slow download. Ends once the events Slack has as delivered are taken, when Slack asks
-  // for a new connection or the signal aborts, and fails when the connection drops or the server
-  // cannot take an event.
+  // Slack waits three seconds, so each envelope is acknowledged before its event is taken.
   function listen({ url, signal, onEvent }: ListenOptions) {
     const { promise, resolve, reject } = Promise.withResolvers<void>();
     const socket = new WebSocket(url);
@@ -453,8 +415,7 @@ export function createWebApi({
     let heard = true;
     let taking = Promise.resolve();
 
-    // Slack answers each ping. A connection that stays silent a whole beat is dead, as after the
-    // computer slept, and the server opens another.
+    // Slack answers each ping, so a connection silent for a whole beat is dead.
     const beat = setInterval(() => {
       if (!heard) return end(new Error("Slack stopped answering"));
 
@@ -463,7 +424,7 @@ export function createWebApi({
       if (socket.readyState === WebSocket.OPEN) socket.ping();
     }, heartbeat);
 
-    // Only the first end counts: closing the socket ends it again.
+    // Closing the socket ends it again, so only the first end counts.
     function end(cause?: unknown) {
       if (!open) return;
 
@@ -478,8 +439,6 @@ export function createWebApi({
       end();
     }
 
-    // Takes what Slack sends: a request to connect again, or an envelope, which it acknowledges at
-    // once and whose event it queues.
     function take(data: string) {
       const { type, envelope_id: envelopeId, payload } = envelopeSchema.parse(JSON.parse(data));
 
@@ -520,8 +479,6 @@ export function createWebApi({
     return promise;
   }
 
-  // Keeps the bot's messages coming over Socket Mode until the signal aborts, on a new connection
-  // each time Slack asks for one. A failure ends it, and the server starts it again.
   async function start({ tokens, signal, onEvents }: SlackUpdates) {
     const { user_id: id, user: username } = await call({
       token: tokens.bot,
@@ -548,7 +505,6 @@ export function createWebApi({
 
   type ChannelNamedOptions = { token: string; name: string };
 
-  // A channel by its #name, among the channels the bot is in, which are the ones it may write to.
   async function channelNamed({ token, name }: ChannelNamedOptions) {
     const botChannels = pages({
       token,
@@ -581,8 +537,6 @@ export function createWebApi({
 
   type OpenConversationOptions = { token: string; to: string };
 
-  // The conversation a recipient names: a channel by its id or #name, or a person's direct message,
-  // by their member id or email, which Slack opens when it has to.
   async function openConversation({ token, to }: OpenConversationOptions) {
     if (to.startsWith("#")) return channelNamed({ token, name: to });
 
@@ -607,8 +561,6 @@ export function createWebApi({
     files: OutboundFile[];
   };
 
-  // Each file goes up on its own, then they show together after the text, in its thread if it went
-  // in one.
   async function upload({ token, conversation, thread, files }: UploadOptions) {
     const uploaded = await Promise.all(
       files.map(async ({ name, type, content }) => {
@@ -638,7 +590,6 @@ export function createWebApi({
     });
   }
 
-  // The text goes as Markdown, which agents write, and the files after it.
   async function send({ token, to, text, files, replyTo, thread }: OutgoingSlack) {
     const conversation = await openConversation({ token, to });
     const threadTs = findThread({ conversation, replyTo, thread });
@@ -658,7 +609,6 @@ export function createWebApi({
     };
   }
 
-  // Slack keeps a message's reactions by its conversation and timestamp.
   async function react({ token, id, name, on }: SlackReaction) {
     const message = readId(id);
 
@@ -681,14 +631,11 @@ export function createWebApi({
 
 type FormatIdOptions = { conversation: string; ts: string };
 
-// A message's id in Artil, and a thread's by the message that starts it: the conversation, and the
-// timestamp Slack tells its messages apart by. Every message is in a thread: the one it answers in,
-// or else its own, which an answer to it starts.
+// Slack tells a conversation's messages apart by their timestamps.
 function formatId({ conversation, ts }: FormatIdOptions) {
   return `${conversation}:${ts}`;
 }
 
-// The conversation and timestamp an id in Artil names, when it names a Slack message.
 function readId(id: string) {
   const [conversation, ts] = id.split(":");
 
@@ -697,9 +644,6 @@ function readId(id: string) {
 
 type FindThreadOptions = { conversation: string; replyTo: string | null; thread: string | null };
 
-// The timestamp of the thread an answer goes in: the one the message it answers is in, when the
-// answer goes to its conversation. A direct message that starts its own thread is answered beside
-// it, as people answer one.
 function findThread({ conversation, replyTo, thread }: FindThreadOptions) {
   const answered = thread ? readId(thread) : undefined;
 
@@ -708,7 +652,7 @@ function findThread({ conversation, replyTo, thread }: FindThreadOptions) {
   return isDirectMessage(conversation) && replyTo === thread ? undefined : answered.ts;
 }
 
-// Slack escapes &, < and > in what people write, to tell them from its own markup, like <@U123>.
+// Slack escapes &, < and > in what people write.
 function unescaped(text: string) {
   return text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 }

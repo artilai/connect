@@ -5,7 +5,6 @@ import type { ChannelsService } from "../channels/service";
 import type { FilesService } from "../files/service";
 import type { AccountsRepository } from "./repository";
 
-// Account ids look like Artil Cloud's: eight characters of Crockford's base32.
 const alphabet = "0123456789abcdefghjkmnpqrstvwxyz";
 
 const namePattern = /^[^\p{Cc}\p{Cf}]{1,80}$/v;
@@ -33,7 +32,6 @@ export function createAccountsService({
   files,
   channels,
 }: CreateAccountsServiceOptions) {
-  // A name a person gives the account: 1 to 80 characters, and no other account's name or id.
   function readName({ name, accountId }: ReadNameOptions) {
     const trimmed = name.trim();
 
@@ -57,12 +55,10 @@ export function createAccountsService({
     findById: accountsRepository.findById,
     findByIdOrName: accountsRepository.findByIdOrName,
 
-    // A sender on a list as a person knows them: an account of this server by its name.
     toSenderName: (sender: string) => accountsRepository.findById(sender)?.name ?? sender,
 
     list: accountsRepository.list,
 
-    // An account a person names by its id or name, as the commands take one.
     getByIdOrName(idOrName: string) {
       const account = accountsRepository.findByIdOrName(idOrName);
 
@@ -79,8 +75,6 @@ export function createAccountsService({
     create: (name: string) =>
       accountsRepository.create({ id: newAccountId(), name: readName({ name }) }),
 
-    // Gives the account another name, and returns it; its id, and so its sign-ins and the lists it
-    // is on, stay as they are.
     rename({ id, name }: RenameOptions) {
       const newName = readName({ name, accountId: id });
 
@@ -89,8 +83,6 @@ export function createAccountsService({
       return newName;
     },
 
-    // Removes the account with its messages and sign-ins, its files from the bucket, and itself
-    // from the other accounts' lists on the channels where it goes by its id.
     async remove(id: string) {
       await files.removeByAccount(id);
 

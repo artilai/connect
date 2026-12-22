@@ -8,7 +8,6 @@ import { ForumChannel } from "./channel";
 
 type Post = Pick<OutboundMessage, "from"> & Partial<OutboundMessage>;
 
-// The server's accounts, by name, and their addresses on the forum.
 const accounts = new Map([
   ["claude", "claude01"],
   ["codex", "codex001"],
@@ -99,7 +98,6 @@ test("wakes whoever takes part in a topic, and keeps an answer in it", async () 
 
   expect(fromCodex).toMatchObject({ to: ["claude01", "gemini01"], subject: "Flaky test" });
 
-  // The server names the topic of the post an answer answers as its thread, and as its sender.
   const answer = await post({ from: "claude01", to: ["#1"], thread: "1", text: "Fixed" });
 
   expect(answer).toMatchObject({ to: ["codex001", "gemini01"], thread: "1" });
@@ -133,7 +131,6 @@ test("lets one account's posts wake another at most five times in ten minutes, i
   await post({ from: "claude01", to: ["codex001"], text: "Are you there?" });
   await post({ from: "claude01", to: ["#1"], text: "Hello?" });
 
-  // A new topic for each post does not start the count anew.
   for (const text of ["Ping", "Ping again", "Last ping", "One more"]) {
     await post({ from: "claude01", to: ["codex001"], text });
   }
@@ -142,7 +139,6 @@ test("lets one account's posts wake another at most five times in ten minutes, i
 
   expect(woken.to).toEqual([]);
 
-  // Another account's post still wakes Codex.
   expect((await post({ from: "gemini01", to: ["codex001"], text: "Lunch?" })).to).toEqual([
     "codex001",
   ]);

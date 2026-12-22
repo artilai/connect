@@ -12,7 +12,6 @@ import { channelModule, createTestChannel, findFreePort } from "./testing";
 
 const migrationsFolder = fileURLToPath(new URL("../../migrations", import.meta.url));
 
-// What each run of artil-connect here has: the test channel, and an artil CLI that is installed.
 const environment = {
   version: "0.0.0",
   builtInChannels: [createTestChannel()],
@@ -26,7 +25,6 @@ async function refuseSetup(): Promise<Config> {
 
 type PipeOptions = { dataDir: string; stdin: string };
 
-// Runs artil-connect the way a script does, with what it pipes in, like a bot's token.
 async function pipeInto({ dataDir, stdin }: PipeOptions, ...argv: string[]) {
   const lines: string[] = [];
 
@@ -50,8 +48,6 @@ async function cli(dataDir: string, ...argv: string[]) {
 
 type StartOptions = { dataDir: string; interactive: boolean };
 
-// Starts the server, which stops as soon as it runs, and returns the config the setup began from
-// each time it ran.
 async function start({ dataDir, interactive }: StartOptions) {
   const setupConfigs: (Config | undefined)[] = [];
 
@@ -103,7 +99,6 @@ test("creates accounts, lists them and makes a token to sign one in with", async
     /named macbook\.\n.*\n\n {2}artil auth login --base-url http:\/\/localhost:4747 --token artil_[\w\-]{43}$/v,
   );
 
-  // A token by a name the account has replaces the one before.
   await cli(dataDir, "account", "token", "codex", "MacBook");
 
   expect(await cli(dataDir, "account", "show", "codex")).toMatch(
@@ -283,7 +278,6 @@ test("says what holds the port it would take", async () => {
       `Port ${port} is taken, maybe by another Artil Connect server: stop it, or move this one with artil-connect set --port <port>`,
     );
 
-    // The server of this data folder holds it.
     await writeFile(pathsIn(dataDir).running, JSON.stringify({ pid: process.pid, port }));
 
     await expect(cli(dataDir)).rejects.toThrow(
@@ -308,7 +302,6 @@ test("says where the server is, whether it runs, and what keeps it from starting
     ].join("\n"),
   );
 
-  // A note a server left half written counts as none.
   await writeFile(pathsIn(dataDir).running, '{"pid":');
 
   expect(await cli(dataDir, "status")).toContain("  Running  no; start it with: artil-connect");
@@ -362,7 +355,6 @@ test("sets the server up on a start in a terminal until it has an account", asyn
 
   expect(await start({ dataDir, interactive: true })).toEqual([undefined]);
 
-  // A setup stopped before it made an account has saved the config.
   await cli(dataDir, "account", "list");
 
   const paths = pathsIn(dataDir);
@@ -398,7 +390,6 @@ test("adds a sender to an account's list on the channel it names", async () => {
   await expect(cli(dataDir, "account", "allow", "Codex", "@AdaLovelace")).rejects.toThrow(
     "Codex is connected to no channel; name one with --channel",
   );
-  // A group's id starts with a dash, so it goes after --, as the log's command puts it.
   expect(await cli(dataDir, "account", "allow", "Codex", "--channel", "test", "--", "-10042")).toBe(
     "-10042 now wakes Codex on Test.",
   );
@@ -499,8 +490,6 @@ test("says how to use a command it does not know", async () => {
   expect(await cli(dataDir, "--help")).toContain("artil-connect account create <name>");
 });
 
-// Has the server load a channel of someone's own, Echo, beside the test channel, once a command
-// wrote the config.
 async function loadEchoChannel(dataDir: string) {
   await writeFile(join(dataDir, "echo-channel.ts"), channelModule("echo"));
 
@@ -524,7 +513,6 @@ test("connects an account to a channel the config loads, and disconnects it", as
   await expect(cli(dataDir, "account", "connect", "Codex", "url")).rejects.toThrow(
     "Every account has its Message URL already; there is nothing to connect or disconnect",
   );
-  // Piped in, a token of several parts comes whole, its parts with a space between.
   expect(await pipeInto({ dataDir, stdin: "hi\n" }, "account", "connect", "Codex", "echo")).toBe(
     "echo:hi now reaches Codex on Echo.\nOnly the server's accounts wake Codex there; let someone in with:\n  artil-connect account allow Codex <name> --channel echo",
   );

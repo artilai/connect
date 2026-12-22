@@ -5,12 +5,10 @@ import { AppError } from "@artil/errors";
 const loopbackNames = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 type CreateHostsOptions = {
-  // The https address Tailscale Funnel gives the server in public mode.
   publicUrl?: string;
 };
 
-// The server answers only at its own addresses, so a site whose name a browser resolves to this
-// machine cannot pose as it.
+// A browser can resolve any site's name to this machine, so the server answers only at its own.
 export function createHosts({ publicUrl }: CreateHostsOptions) {
   const parsedPublicUrl = publicUrl ? new URL(publicUrl) : undefined;
 

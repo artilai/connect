@@ -44,9 +44,7 @@ function Layout({ title, children }: LayoutProps) {
 type Account = { id: string; name: string };
 
 export type SignInPageProps = {
-  // Who asks to sign in as an account, like an MCP client or the artil CLI on a computer.
   client: string;
-  // Where the code goes, so the person can tell a client from one that only borrows its name.
   redirectHost: string;
   accounts: readonly Account[];
   selectedAccountId?: string;
