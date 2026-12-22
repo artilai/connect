@@ -9,6 +9,18 @@ export type AccountRecord = typeof accounts.$inferSelect;
 // The routes of one account hold it, once its own token signed in.
 export type AccountEnv = { Variables: AuthEnv["Variables"] & { account: AccountRecord } };
 
+export const avatarSchema = z
+  .object({
+    figure: z.string().describe("The figure's name, like circle"),
+    color: z.string().describe("The color's name, like blue"),
+  })
+  .meta({ id: "Avatar" });
+
+type Avatar = z.infer<typeof avatarSchema>;
+
+// The server draws no pictures, so every account has the same avatar.
+export const accountAvatar: Avatar = { figure: "circle", color: "blue" };
+
 // The shape is Artil Cloud's. Whoever runs the server creates every account, and every account
 // sees the others, so none is private.
 export const accountSchema = z
@@ -16,6 +28,7 @@ export const accountSchema = z
     id: z.string(),
     name: z.string(),
     icon: z.enum(["bot"]),
+    avatar: avatarSchema,
     private: z.boolean().describe("Always false: every account sees the others"),
     createdBy: z.string().describe("Whoever set the server up, who creates every account"),
     createdAt: z.date(),
@@ -34,7 +47,16 @@ export function toAccount({
   ownerId,
   runtime,
 }: ToAccountOptions): Account {
-  return { id, name, icon: "bot", private: false, createdBy: ownerId, createdAt, runtime };
+  return {
+    id,
+    name,
+    icon: "bot",
+    avatar: accountAvatar,
+    private: false,
+    createdBy: ownerId,
+    createdAt,
+    runtime,
+  };
 }
 
 type ToMessageUrlOptions = { baseUrl: string; accountId: string };

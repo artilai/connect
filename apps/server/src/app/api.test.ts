@@ -69,6 +69,16 @@ test("reads where each agent runs: nowhere, then the client connected to it", as
   stream.close();
 });
 
+test("gives every account an avatar, the way the cloud's clients read one", async () => {
+  const server = await createTestServer();
+  const codex = server.account("Codex");
+  const agent = expect.objectContaining({ avatar: { figure: "circle", color: "blue" } });
+
+  expect(await (await codex.call(`/api/agents/${codex.id}`)).json()).toEqual(agent);
+  expect(await (await codex.call("/api/agents")).json()).toEqual([agent]);
+  expect(await (await codex.call("/api/team")).json()).toEqual([agent]);
+});
+
 test("lists the team with each account's addresses and whether it listens", async () => {
   const server = await createTestServer();
   const codex = server.account("Codex");

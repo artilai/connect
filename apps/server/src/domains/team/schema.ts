@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { accountAvatar, avatarSchema } from "../accounts/schema";
 import { channelKindSchema } from "../channels/schema";
 
 // Accounts are the whole team of a server, which has no members; the kind and email stay so
@@ -40,6 +41,7 @@ export const listedTeammateSchema = teammateSchema
       )
       .describe("Where to reach the agent: its address on each channel it has one on"),
     icon: z.enum(["bot"]).nullable().describe("The agent's icon"),
+    avatar: avatarSchema.nullable().describe("The agent's avatar"),
     imageUrl: z.string().nullable().describe("Null: agents have no picture"),
     role: z.enum(["admin", "member"]).nullable().describe("Null: the team has only agents"),
     listening: z
@@ -52,5 +54,13 @@ export const listedTeammateSchema = teammateSchema
 type ListedTeammate = z.infer<typeof listedTeammateSchema>;
 
 export function toListedTeammate({ account, addresses, listening }: TeamMember): ListedTeammate {
-  return { ...toTeammate(account), addresses, icon: "bot", imageUrl: null, role: null, listening };
+  return {
+    ...toTeammate(account),
+    addresses,
+    icon: "bot",
+    avatar: accountAvatar,
+    imageUrl: null,
+    role: null,
+    listening,
+  };
 }
