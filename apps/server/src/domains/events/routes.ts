@@ -8,7 +8,6 @@ import { jsonResponse } from "../../platform/http/openapi";
 import { validateQuery } from "../../platform/http/validate";
 import type { AccountEnv } from "../accounts/schema";
 import type { ConnectionsService } from "../connections/service";
-import type { TokensService } from "../tokens/service";
 import { eventSchema } from "./schema";
 import type { EventsService } from "./service";
 import { streamEvents } from "./stream";
@@ -18,7 +17,7 @@ const cursorSchema = z.coerce.number().int("Cursor must be an event id").nonnega
 const listSchema = z.object({ after: cursorSchema.optional() });
 
 const streamSchema = listSchema.extend({
-  connection: z.uuid("Connection must be the id of the agent's connection").optional(),
+  connection: z.uuid("Connection must be the id of the agent's connection"),
 });
 
 const tags = ["Events"];
@@ -37,7 +36,7 @@ const docs = {
     operationId: "streamEvents",
     summary: "Stream events",
     description:
-      "Server-sent events, named by type, with each Event as JSON data. A reconnect resumes after Last-Event-ID. With connection, the stream ends once another client connects, and reopening it then fails with conflict.",
+      "Server-sent events, named by type, with each Event as JSON data. A reconnect resumes after Last-Event-ID. The stream ends once another client connects, and reopening it then fails with conflict.",
     parameters: [{ in: "header", name: "Last-Event-ID", schema: { type: "integer" } }],
     responses: {
       200: {
@@ -51,10 +50,9 @@ const docs = {
 type CreateEventRoutesOptions = {
   events: EventsService;
   connections: ConnectionsService;
-  tokens: TokensService;
 };
 
-export function createEventRoutes({ events, connections, tokens }: CreateEventRoutesOptions) {
+export function createEventRoutes({ events, connections }: CreateEventRoutesOptions) {
   return new Hono<AccountEnv>()
     .get("/", docs.list, validateQuery(listSchema), (c) => {
       // Without a cursor the latest events come; the cursor 0 lists them from the first.
@@ -77,20 +75,6 @@ export function createEventRoutes({ events, connections, tokens }: CreateEventRo
         throw new AppError({ code: "invalid_input", message: "Last-Event-ID is not an event id" });
       }
 
-      const resumeAfter = lastEventId.data ?? after;
-
-      if (!connection) {
-        const { tokenHash } = c.var.actor;
-
-        return streamEvents({
-          c,
-          events,
-          resumeAfter: resumeAfter ?? events.findLastId(accountId),
-          // A stream ends once its token is revoked.
-          checkIn: () => tokens.isValid(tokenHash),
-        });
-      }
-
       const currentConnection = connections.findByAccount(accountId);
 
       if (currentConnection?.id !== connection) {
@@ -104,7 +88,7 @@ export function createEventRoutes({ events, connections, tokens }: CreateEventRo
       return streamEvents({
         c,
         events,
-        resumeAfter: Math.max(resumeAfter ?? 0, currentConnection.startsAfter),
+        resumeAfter: Math.max(lastEventId.data ?? after ?? 0, currentConnection.startsAfter),
         checkIn: (cursor) => connections.checkIn({ accountId, id: connection, cursor }),
       });
     });

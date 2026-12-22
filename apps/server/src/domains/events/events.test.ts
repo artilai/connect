@@ -38,12 +38,19 @@ async function untilNoted({ server, accountId, messageId }: SentEventOptions) {
 test("ends a stream once its token is revoked", async () => {
   const server = await createTestServer();
   const codex = server.account("Codex");
-  const stream = await openStream(codex);
+  const stream = await listen(codex);
 
   server.services.tokens.revokeByAccount(codex.id);
   addEvent({ server, accountId: codex.id });
 
   await expect(stream.next()).rejects.toThrow("The stream ended");
+});
+
+test("streams only to the account's connection", async () => {
+  const server = await createTestServer();
+  const { response } = await openStream(server.account("Codex"));
+
+  expect(response.status).toBe(400);
 });
 
 test("hears what came between connecting and opening the stream", async () => {
