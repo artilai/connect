@@ -3,6 +3,8 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { contractVersion } from "@artil/channels/contract";
+
 import { channelModule, createTestChannel } from "../../app/testing";
 import { loadChannels } from "./load";
 
@@ -76,12 +78,12 @@ test("refuses a channel built for another version of the contract, saying which 
       kind: "older",
       source: `export const channel = { kind: "older" };\n`,
       builtFor: 0,
-      update: "update the older channel to one built for version 1",
+      update: `update the older channel to one built for version ${contractVersion}`,
     },
     {
       kind: "newer",
-      source: channelModule("newer", 2),
-      builtFor: 2,
+      source: channelModule("newer", contractVersion + 1),
+      builtFor: contractVersion + 1,
       update: "update artil-connect with: bun add -g @artil-ai/connect",
     },
   ];
@@ -92,7 +94,7 @@ test("refuses a channel built for another version of the contract, saying which 
     await expect(
       loadChannels({ specifiers: [`./${kind}-channel.ts`], dataDir, builtInChannels }),
     ).rejects.toThrow(
-      `The ${kind} channel is built for version ${builtFor} of the channel contract, and this server takes version 1; ${update}`,
+      `The ${kind} channel is built for version ${builtFor} of the channel contract, and this server takes version ${contractVersion}; ${update}`,
     );
   }
 });
