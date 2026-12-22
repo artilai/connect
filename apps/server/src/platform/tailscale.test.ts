@@ -21,7 +21,6 @@ function fake(answers: Answers) {
 const running = {
   code: 0,
   stdout: JSON.stringify({ BackendState: "Running", Self: { DNSName: "mac.tailnet.ts.net." } }),
-  // The CLI warns here when it and the app differ in version.
   stderr: "Warning: client version differs from tailscaled version\n",
 };
 

@@ -13,7 +13,6 @@ type CreateProviderRoutesOptions = {
   receive: Receive;
 };
 
-// Where a channel's provider posts what reaches its addresses, at /api/channels/<kind>.
 export function createProviderRoutes({
   channels,
   addresses,

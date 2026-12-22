@@ -5,7 +5,6 @@ import { channelKindSchema, type ChannelKind } from "../channels/schema";
 
 export type EventRow = typeof events.$inferSelect;
 
-// A message the event points at, which the client reads, and the thread of the client it is for.
 export type NewEvent = {
   type: "message.received";
   channel: ChannelKind;

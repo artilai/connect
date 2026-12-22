@@ -11,7 +11,6 @@ type CreateTeamServiceOptions = {
 
 export function createTeamService({ accounts, addresses, connections }: CreateTeamServiceOptions) {
   return {
-    // The server's accounts, which are its whole team, in the order they were made.
     list: (): TeamMember[] =>
       accounts.list().map((account) => ({
         account,

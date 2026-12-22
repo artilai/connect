@@ -19,20 +19,12 @@ export type S3Settings = z.infer<typeof s3Schema>;
 const configSchema = z.object({
   version: z.literal(1),
   port: z.int().min(1).max(65_535),
-  // Whether Tailscale Funnel opens the server to the internet.
   public: z.boolean(),
-  // The hash of the password the sign-in page asks for, which public mode needs.
   password: z.string().nullable(),
-  // Signs file links and channels' webhooks, so only this server makes ones it accepts, and makes
-  // the key the server encrypts messages, bots' tokens and files with: without it they are lost.
   secret: z.string().min(32),
-  // The ids clients written for Artil Cloud expect of a workspace and of whoever signed them in.
   workspaceId: z.uuid(),
   ownerId: z.uuid(),
   s3: s3Schema.nullable(),
-  // The channels the server loads beside the Message URL: one it comes with by its kind, or a
-  // module that exports a channel definition, by its path or its package name, which the server
-  // finds from the data folder.
   channels: z.array(z.string().min(1)),
 });
 
@@ -40,7 +32,6 @@ export type Config = z.infer<typeof configSchema>;
 
 type NewConfigOptions = { channels: readonly string[] };
 
-// A new server loads every channel it comes with.
 export function newConfig({ channels }: NewConfigOptions): Config {
   return {
     version: 1,
@@ -60,7 +51,6 @@ export function pathsIn(dataDir: string) {
     dataDir,
     config: join(dataDir, "config.json"),
     database: join(dataDir, "artil.db"),
-    // The port the running server took, which artil-connect status reads.
     running: join(dataDir, "running.json"),
   };
 }
@@ -73,7 +63,6 @@ export async function readConfig(paths: Paths) {
   try {
     text = await readFile(paths.config, "utf8");
   } catch (cause) {
-    // A server that was never set up has no config.
     if (cause instanceof Error && "code" in cause && cause.code === "ENOENT") return undefined;
 
     throw cause;
@@ -88,8 +77,6 @@ export async function readConfig(paths: Paths) {
   return parsed.data;
 }
 
-// The folder and the config hold the server's secrets, so only their owner reads them. The config
-// goes in whole or not at all.
 export async function writeConfig(paths: Paths, config: Config) {
   await mkdir(paths.dataDir, { recursive: true, mode: 0o700 });
   await chmod(paths.dataDir, 0o700);

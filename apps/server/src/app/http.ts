@@ -37,16 +37,13 @@ type CreateAppOptions = {
   log: (line: string) => void;
 };
 
-// How the server greets a visit to its root, which tells artil-connect status that it runs.
 export const runningGreeting = "Artil Connect is running.";
 
 function notFound(method: string, path: string): never {
   throw new AppError({ code: "not_found", message: `There is no endpoint for ${method} ${path}` });
 }
 
-// The API the CLI calls, documented as the part of the Artil API this server answers.
 function createApi({ services, workspace }: Pick<CreateAppOptions, "services" | "workspace">) {
-  // An account's own routes take only its own token.
   const ownRoutes = new Hono<AuthEnv>()
     .use(loadAccount(services.accounts))
     .route("/addresses", createAddressRoutes(services))
@@ -93,33 +90,29 @@ export function createApp({ services, hosts, password, workspace, log }: CreateA
     .route("/", api)
     .all("*", (c) => notFound(c.req.method, c.req.path));
 
-  return (
-    new Hono()
-      .onError(errorResponse)
-      .use(hosts.check, secureHeaders())
-      .route("/api", apiRoot)
-      .route("/a", createMessageUrlRoutes({ ...services, auth: requireAuth(services.tokens) }))
-      .route("/mcp", createMcpRoutes({ services, auth: requireAuth(services.tokens), hosts, log }))
-      .route("/.well-known", createOAuthMetadataRoutes({ hosts }))
-      .route("/oauth", createOAuthRoutes({ signIns: services.signIns, hosts }))
-      .route("/sign-in", createSignInPageRoutes({ ...services, password, hosts }))
-      // The CLI opens the sign-in page here, as it does on Artil Cloud.
-      .get("/cli/authorize/:id", (c) => {
-        const query = new URL(c.req.url).search;
+  return new Hono()
+    .onError(errorResponse)
+    .use(hosts.check, secureHeaders())
+    .route("/api", apiRoot)
+    .route("/a", createMessageUrlRoutes({ ...services, auth: requireAuth(services.tokens) }))
+    .route("/mcp", createMcpRoutes({ services, auth: requireAuth(services.tokens), hosts, log }))
+    .route("/.well-known", createOAuthMetadataRoutes({ hosts }))
+    .route("/oauth", createOAuthRoutes({ signIns: services.signIns, hosts }))
+    .route("/sign-in", createSignInPageRoutes({ ...services, password, hosts }))
+    .get("/cli/authorize/:id", (c) => {
+      const query = new URL(c.req.url).search;
 
-        return c.redirect(`/sign-in/${encodeURIComponent(c.req.param("id"))}${query}`);
-      })
-      // The CLI links an account's page, which this server has no app for.
-      .get("/accounts/*", (c) =>
-        c.text(
-          "This server has no web app. Manage its accounts with artil-connect; see artil-connect --help.\n",
-        ),
-      )
-      .get("/", (c) =>
-        c.text(
-          `${runningGreeting} Sign in as an account with:\n\n  ${loginCommand(hosts.requestOrigin(c.req.raw))}\n`,
-        ),
-      )
-      .all("*", (c) => notFound(c.req.method, c.req.path))
-  );
+      return c.redirect(`/sign-in/${encodeURIComponent(c.req.param("id"))}${query}`);
+    })
+    .get("/accounts/*", (c) =>
+      c.text(
+        "This server has no web app. Manage its accounts with artil-connect; see artil-connect --help.\n",
+      ),
+    )
+    .get("/", (c) =>
+      c.text(
+        `${runningGreeting} Sign in as an account with:\n\n  ${loginCommand(hosts.requestOrigin(c.req.raw))}\n`,
+      ),
+    )
+    .all("*", (c) => notFound(c.req.method, c.req.path));
 }

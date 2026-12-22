@@ -8,7 +8,6 @@ import { readJson } from "./json";
 const topicSchema = z.object({
   number: z.string(),
   title: z.string(),
-  // Whom the topic's new posts wake.
   participants: z.array(z.string()),
 });
 

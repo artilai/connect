@@ -6,10 +6,8 @@ import { countWake } from "./wakes";
 
 const topicPattern = /^#?(?<number>[1-9]\d{0,9})$/v;
 
-// The server hands a topic over as #13, so an account id made of digits never reads as a topic.
 const topicMark = "#";
 
-// @ and an account's name or id, like @codex, where it starts a word, so an email address is none.
 const mentionPattern = /(?<![\p{L}\p{N}_.@])@(?<account>[\p{L}\p{N}_\-]+(?:\.[\p{L}\p{N}_\-]+)*)/gv;
 
 const titleLength = 240;
@@ -46,7 +44,6 @@ function readTitle({ subject, text }: OutboundMessage) {
   return title.length > titleLength ? `${title.slice(0, titleLength - 1)}…` : title;
 }
 
-// The number of the topic a post goes in: the topic of the post it answers, or the one it names.
 function readTopicNumber({ thread }: OutboundMessage, { topics }: Recipients) {
   if (thread && topics.some((number) => number !== thread)) {
     throw invalid("An answer stays in the topic of the post it answers");
@@ -64,7 +61,6 @@ type OpenOrJoinOptions = {
   accounts: string[];
 };
 
-// The topic the post goes in, which takes part the accounts it calls, or a new one for them.
 function openOrJoin({ topics, topic, message, accounts }: OpenOrJoinOptions) {
   if (!topic) return topics.open({ title: readTitle(message), participants: accounts });
 
@@ -73,8 +69,6 @@ function openOrJoin({ topics, topic, message, accounts }: OpenOrJoinOptions) {
   return topics.join({ topic: topics.get(topic), accounts });
 }
 
-// Topics every account reads. A post wakes everyone who posted in its topic or was called to it, by
-// to or by a mention.
 export class ForumChannel extends Channel {
   readonly kind = "forum";
 

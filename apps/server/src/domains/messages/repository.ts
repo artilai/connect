@@ -35,7 +35,6 @@ export function createMessagesRepository(db: Database) {
     return db.select().from(messages).where(eq(messages.id, id)).get();
   }
 
-  // The thread of the client whose message from the address last went where the condition says.
   function findLastClientThread({ addressId, where }: FindLastClientThreadOptions) {
     return (
       db
@@ -55,7 +54,6 @@ export function createMessagesRepository(db: Database) {
     );
   }
 
-  // Newer messages first, the latest of those created in the same millisecond by id.
   function olderThan(anchor: MessageRow) {
     return or(
       lt(messages.createdAt, anchor.createdAt),
@@ -86,7 +84,6 @@ export function createMessagesRepository(db: Database) {
             .get()
         : undefined;
 
-      // A message the list does not keep leaves nothing older.
       if (before && !anchor) return [];
 
       return db
@@ -134,7 +131,6 @@ export function createMessagesRepository(db: Database) {
 
     listByWords: (query: SearchQuery) => messageSearch.find(query),
 
-    // A provider that delivers a message twice gets the one the server already took.
     hasReceived: ({ addressId, externalId }: HasReceivedOptions) =>
       Boolean(
         db
@@ -166,8 +162,6 @@ export function createMessagesRepository(db: Database) {
           .get(),
       ),
 
-    // Who wrote to the account on the channel and was refused for one of the reasons, the latest
-    // first, by the name they last gave.
     listRefusedSenders: ({ accountId, channel, refusals }: ListRefusedSendersOptions) =>
       db
         .select({ sender: messages.counterpart, name: messages.counterpartName })
@@ -183,7 +177,6 @@ export function createMessagesRepository(db: Database) {
         .orderBy(desc(max(messages.createdAt)))
         .all(),
 
-    // Marks a message the server sent with the id the provider gave it, and the thread it went in.
     markSent: ({ id, externalId, externalThread }: MarkSentOptions) =>
       db
         .update(messages)

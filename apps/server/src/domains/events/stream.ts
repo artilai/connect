@@ -16,7 +16,6 @@ type StreamEventsOptions = {
   c: Context<AccountEnv>;
   events: EventsService;
   resumeAfter: number;
-  // Says whether the stream may go on, given the last event it sent; once not, the stream ends.
   checkIn: (cursor: number) => boolean;
 };
 

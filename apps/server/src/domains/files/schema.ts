@@ -7,7 +7,6 @@ const maxAttachments = 10;
 
 const maxTextFileSize = 1_000_000;
 
-// The shape of a media type like application/pdf.
 const mediaType = /^[\w.+\-]+\/[\w.+\-]+$/v;
 
 const sentFileSchema = z
@@ -28,7 +27,6 @@ const writtenFileSchema = z
   })
   .describe("A text file written for this message");
 
-// The files a message to send names: ones its sender has, and text files written for it.
 export const attachmentsSchema = z
   .array(z.union([sentFileSchema, writtenFileSchema]))
   .max(maxAttachments, `Send at most ${maxAttachments} files`);
@@ -37,8 +35,6 @@ export type AttachmentInput = z.infer<typeof attachmentsSchema>[number];
 
 export type FileRecord = typeof files.$inferSelect;
 
-// What a message tells of a file: its id when the server keeps its bytes, its description, and
-// when the server lets go of a file it keeps only for a while.
 export type MessageAttachment = {
   fileId: string | null;
   name: string;
@@ -82,7 +78,6 @@ export type Attachment = z.infer<typeof attachmentSchema>;
 
 type ToAttachmentOptions = { links: FileLinks };
 
-// A file the server keeps only for a while has a link that works as long as the file is there.
 export function toAttachment(
   { fileId, name, type, size, expiresAt }: MessageAttachment,
   { links }: ToAttachmentOptions,

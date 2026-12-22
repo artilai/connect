@@ -26,7 +26,6 @@ import { readSearchWords } from "./search";
 
 const recipientSeparator = ", ";
 
-// The refusals a person mends by putting the sender on the account's list.
 const keptOut: ReadonlySet<Refusal> = new Set(["sender", "outsider"]);
 
 type CreateMessagesServiceOptions = {
@@ -47,7 +46,6 @@ type ReceiveOptions = { channel: ChannelKind; message: InboundMessage };
 type Recipients = {
   channel: ChannelKind;
   to: string[];
-  // The message this one answers.
   answered?: MessageRow;
 };
 
@@ -69,12 +67,10 @@ type FindOptions = { accountId: string; id: string };
 
 type SendReceiptOptions = { receipt: "read" | "answered"; message: MessageRow };
 
-// An answer goes to whoever wrote the message, or to whom the agent wrote it.
 function replyRecipients(message: MessageRow): string[] {
   return message.direction === "inbound" ? [message.counterpart] : message.to;
 }
 
-// Forwarding and copies are email's, which only Artil Cloud carries.
 function checkCarried(draft: Draft, { kind, subjects }: Channel) {
   if (draft.forward) throw onlyInCloud("Forwarding a message");
 
@@ -94,7 +90,6 @@ type ToInboundRowOptions = {
   fromName: string | null;
 };
 
-// A message in a group is the group's, which an answer goes to, and names who wrote it.
 function toInboundRow({ channel, message, address, fromName }: ToInboundRowOptions) {
   const { from, group } = message;
 
@@ -142,8 +137,6 @@ export function createMessagesService({
     accountNames: ReadonlyMap<string, string>;
   };
 
-  // The names of the server's accounts among the recipients. On a channel that connects no address,
-  // like the forum, an account's address is its id, which stays its own.
   function findRecipientNames({
     message: { channel, to },
     accountNames,
@@ -197,12 +190,10 @@ export function createMessagesService({
     return row && toRecords([row])[0];
   }
 
-  // An answer goes where its message came from, a new message where the draft says.
   function resolveRecipients(accountId: string, draft: Draft): Recipients {
     if (!draft.replyTo) {
       const { channel, to = [] } = draft;
 
-      // Every account reads a shared channel, so a message there may name no one.
       if (!channel || (to.length === 0 && !isShared(channel))) {
         throw new AppError({
           code: "invalid_input",
@@ -224,11 +215,8 @@ export function createMessagesService({
     };
   }
 
-  // The receipts on their way to each message's sender, by the message's id.
   const receiptsInFlight = new Map<string, Promise<void>>();
 
-  // Shows the sender of a message that woke the agent what the agent did with it, where its channel
-  // can; a channel that fails only says so in the log.
   async function showReceipt({ receipt, message }: SendReceiptOptions) {
     const channel = channels.find(message.channel);
     const id = message.externalId;
@@ -246,8 +234,8 @@ export function createMessagesService({
     }
   }
 
-  // Nothing waits for a receipt, and each waits for the one before it on the same message, so a slow
-  // read cannot land after the answer.
+  // Each receipt waits for the one before it on the same message, so a slow read cannot land after
+  // the answer.
   function sendReceipt(options: SendReceiptOptions) {
     const { id } = options.message;
 
@@ -304,8 +292,6 @@ export function createMessagesService({
         token: address.token,
         state: channels.openState(channel.kind),
         findAddress: addressOn(channel.kind),
-        // A channel without a provider, like the Message URL, hands the message back to reach the
-        // server's own accounts.
         deliver: (delivered) =>
           deliver({ channel: channel.kind, message: delivered, fromThread: Boolean(clientThread) }),
       });
@@ -325,11 +311,10 @@ export function createMessagesService({
     message: InboundMessage;
   };
 
-  // Keeps the message once, under its author's address, for every account to read.
   async function keepShared({ channel, message, address, clientThread }: KeepSharedOptions) {
     const { from, group } = message;
 
-    // Skips an account removed since the channel named it.
+    // An account may be removed since the channel named it.
     const recipients = message.to.flatMap(
       (value) => addresses.findByValue({ channel, value }) ?? [],
     );
@@ -395,7 +380,6 @@ export function createMessagesService({
     return keptId;
   }
 
-  // Sends on the channel from the account's address there.
   async function send({ accountId, accountName, draft, uploads, recipients }: SendOptions) {
     const { channel: kind, to, answered } = recipients;
     const channel = channels.find(kind);
@@ -428,8 +412,6 @@ export function createMessagesService({
       from: address.value,
       to: addresses.readRecipients({ channel, to }),
       subject: draft.subject,
-      // The channel threads an answer by its own id for the message, when it gave one, and in the
-      // provider's thread the message is in.
       replyTo: answered?.externalId ?? undefined,
       thread: answered?.externalThread ?? undefined,
       text: draft.text,
@@ -471,8 +453,6 @@ export function createMessagesService({
     fromName: string | null;
   };
 
-  // Lets them in by their address, which stays theirs, where a username can pass to someone
-  // else; in a group, everyone in it by the group's.
   function logKeptOut({ accountId, channel, message, fromName }: LogKeptOutOptions) {
     const accountName = accounts.findById(accountId)?.name ?? accountId;
     const channelName = channels.find(channel)?.name ?? channel;
@@ -480,7 +460,7 @@ export function createMessagesService({
     const goesBy = from.username ?? from.address;
     const named = fromName ? `${fromName} (${goesBy})` : goesBy;
 
-    // A sender that starts with a dash, like a group's id, reads as no flag only after --.
+    // A sender that starts with a dash, like a group's id, reads as a flag unless it follows --.
     function allowCommand(sender: string) {
       const allow = `artil-connect account allow ${shellQuoted(accountName)}`;
 
@@ -503,9 +483,6 @@ export function createMessagesService({
     externalThread?: string;
   };
 
-  // The thread of the account's client a message is for: the one that wrote what it answers, or
-  // else the last one that wrote in the provider's thread it is in, or else the last one whose
-  // message reached whoever sent it, or the group it came in.
   function findThreadToWake({
     addressId,
     counterpart,
@@ -550,8 +527,6 @@ export function createMessagesService({
 
   type ReceiveAtOptions = ReceiveOptions & { address: AddressRecord; fromThread: boolean };
 
-  // Takes a message that reached one of the account's addresses, and returns why it did not wake the
-  // agent, when it did not.
   async function receiveAt({ channel, message, address, fromThread }: ReceiveAtOptions) {
     if (messagesRepository.hasReceived({ addressId: address.id, externalId: message.id })) {
       return null;
@@ -561,9 +536,7 @@ export function createMessagesService({
     const { from, group } = message;
     const sender = addresses.findByValue({ channel, value: from.address });
     const fromSelf = sender?.accountId === accountId;
-    // An account's client writes to itself from one thread to another, whatever its list says.
     const betweenThreads = fromSelf && fromThread;
-    // The server's own accounts go by their names.
     const fromName = (sender && accounts.findById(sender.accountId)?.name) ?? from.name;
     const row = toInboundRow({ channel, message, address, fromName });
     const { counterpart } = row;
@@ -575,14 +548,11 @@ export function createMessagesService({
       username: from.username,
       group: group?.address ?? null,
       fromSelf: fromSelf && !betweenThreads,
-      // Another account's address on the server is the team's.
       fromTeam: Boolean(sender),
       fromVerified: from.verified,
       listed: betweenThreads,
     });
 
-    // The first time someone the list keeps out writes, or a group, the log says how to let
-    // them in.
     if (
       refusal &&
       keptOut.has(refusal) &&
@@ -611,8 +581,6 @@ export function createMessagesService({
 
   type DeliverOptions = ReceiveOptions & { fromThread: boolean };
 
-  // Takes a message a channel hands back from one of the server's accounts to others, as it takes
-  // any message that reaches them, except that the sender hears at once when one does not take it.
   async function deliver({ channel, message, fromThread }: DeliverOptions) {
     const { name, labels } = channels.get(channel);
 
@@ -647,8 +615,6 @@ export function createMessagesService({
   }
 
   return {
-    // A message the account reads. Reading one that woke the agent shows its sender the agent read
-    // it, until the agent answers it.
     read(options: FindOptions) {
       const row = findReadable(options);
 
@@ -657,12 +623,9 @@ export function createMessagesService({
       return row && toRecords([row])[0];
     },
 
-    // Who wrote to the account on the channel and was kept out for being on neither its team nor
-    // its list, the latest first.
     listKeptOut: ({ accountId, channel }: ListKeptOutOptions) =>
       messagesRepository.listRefusedSenders({ accountId, channel, refusals: [...keptOut] }),
 
-    // A shared channel's messages are every account's.
     list({ accountId, filter: { search, before, limit, ...narrowing } }: ListOptions) {
       const filter = {
         ...narrowing,
@@ -687,9 +650,6 @@ export function createMessagesService({
       );
     },
 
-    // Takes a message a channel brought to the addresses it went to: it wakes the agent of each
-    // account one of them belongs to when its senders may, and stays in the account's messages
-    // either way.
     receive: async ({ channel, message }: ReceiveOptions) => {
       for (const value of message.to) {
         const address = addresses.findByValue({ channel, value });
@@ -698,8 +658,6 @@ export function createMessagesService({
       }
     },
 
-    // Sends what an agent writes, and returns the message the account keeps. An answer goes back
-    // the way its message came.
     sendDraft({ accountId, accountName, draft, uploads }: SendDraftOptions) {
       const recipients = resolveRecipients(accountId, draft);
 

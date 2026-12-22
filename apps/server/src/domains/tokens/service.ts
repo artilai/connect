@@ -11,9 +11,6 @@ type IssueOptions = { accountId: string; name: string };
 
 export function createTokensService({ tokensRepository }: CreateTokensServiceOptions) {
   return {
-    // Makes a token for the account and returns it; only its hash is kept. A client signs in once:
-    // signing in again by the same name, like the artil CLI on the same computer, replaces the
-    // sign-in before.
     issue({ accountId, name }: IssueOptions) {
       const { token, hash } = mintToken();
 
@@ -22,7 +19,6 @@ export function createTokensService({ tokensRepository }: CreateTokensServiceOpt
       return token;
     },
 
-    // Who a request's bearer token signs in as.
     authenticate(authorization: string | undefined): Actor {
       const token = readToken(authorization);
       const hash = token && hashSecret(token);

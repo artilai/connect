@@ -18,15 +18,12 @@ import { findArtilCli } from "./platform/artil-cli";
 import { createOut } from "./platform/commands";
 import { createTailscale, findTailscale, runWith } from "./platform/tailscale";
 
-// The migrations sit beside the source in the repo and beside dist in the published package.
 const migrationsFolder = fileURLToPath(new URL("../migrations", import.meta.url));
 
-// Everything the server writes holds its secrets or the accounts' messages, so only its owner reads it.
 process.umask(0o077);
 
 const binary = findTailscale(process.platform);
 
-// The server runs until Ctrl-C or the system stops it.
 function waitForStop() {
   const { promise, resolve } = Promise.withResolvers<void>();
 
@@ -36,7 +33,7 @@ function waitForStop() {
   return promise;
 }
 
-// A server set up as Artil Server, before 0.5.0, keeps its data in ~/.artil-server until it is moved.
+// Before 0.5.0 the server kept its data in ~/.artil-server.
 function defaultDataDir() {
   const dataDir = join(homedir(), ".artil-connect");
   const artilServerDataDir = join(homedir(), ".artil-server");
@@ -50,7 +47,6 @@ try {
     dataDir: process.env.ARTIL_DATA ?? defaultDataDir(),
     version,
     interactive: process.stdin.isTTY && process.stdout.isTTY,
-    // The channels the published server comes with, and the one place that names them.
     builtInChannels: [telegramChannel, slackChannel, forumChannel],
     migrationsFolder,
     tailscale: binary ? createTailscale({ run: runWith(binary) }) : undefined,
@@ -66,7 +62,6 @@ try {
   });
 } catch (cause) {
   if (cause instanceof AppError || cause instanceof TypeError) {
-    // A terminal marks what went wrong the way it frames what the commands say.
     if (process.stderr.isTTY) log.error(cause.message, { spacing: 0, output: process.stderr });
     else console.error(cause.message);
   } else if (!(cause instanceof SetupStopped)) {

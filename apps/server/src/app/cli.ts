@@ -61,17 +61,12 @@ type Environment = {
   dataDir: string;
   version: string;
   interactive: boolean;
-  // The channels the server comes with; the config loads others.
   builtInChannels: readonly Channel[];
   migrationsFolder: string;
   tailscale?: Tailscale;
-  // The artil CLI on this computer, which the setup offers when it is missing.
   artil: ArtilCli;
-  // Asks for the accounts, their channels, files and mode in the terminal, and saves the config.
   runSetup: typeof runSetup;
-  // Resolves when the server should stop, like on Ctrl-C.
   waitForStop: () => Promise<void>;
-  // What is piped in, like a bot's token, which a command reads outside a terminal.
   readStdin: () => Promise<string>;
   out: (line: string) => void;
 };
@@ -84,8 +79,6 @@ type ServeOptions = { paths: Paths; config: Config; environment: Environment };
 
 type TakenPortErrorOptions = { paths: Paths; port: number };
 
-// Says what holds the port: this data folder's server, which already runs, or something else,
-// like another Artil Connect server.
 async function takenPortError({ paths, port }: TakenPortErrorOptions) {
   const runsHere = (await findRunningPort(paths)) === port;
 
@@ -172,8 +165,6 @@ export async function runCli(environment: Environment) {
   const paths = pathsIn(environment.dataDir);
   const savedConfig = await readConfig(paths);
 
-  // Refuses a flag the command does not read, like --public beside account list.
-  // --yes answers whatever a command asks, so every command takes it.
   function checkFlags(accepted: readonly string[]) {
     const unknownFlag = Object.keys(values).find(
       (flag) => flag !== "yes" && !accepted.includes(flag),
@@ -199,8 +190,6 @@ export async function runCli(environment: Environment) {
 
   type ReadArgumentsOptions = { run: Command; context: CommandContext };
 
-  // The command's arguments by name, with what a terminal offers for any the command line left
-  // out; undefined when the person stops.
   async function readArguments({ run, context }: ReadArgumentsOptions) {
     const expected = run.takes.map((name) => `<${name}>`).join(" ") || "no arguments";
 
@@ -224,7 +213,6 @@ export async function runCli(environment: Environment) {
     return given;
   }
 
-  // A server is new until it has an account, so a setup stopped before it made one runs again.
   async function hasAccounts(config: Config) {
     const context = await openCommandContext({
       paths,
@@ -278,7 +266,6 @@ export async function runCli(environment: Environment) {
       out,
     });
 
-    // A running server takes new addresses on its own, and the rest of the setup from its next start.
     return out(
       (await findRunningPort(paths))
         ? "Stop the server where it runs, and start it again with:\n  artil-connect"

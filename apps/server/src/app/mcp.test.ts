@@ -259,7 +259,6 @@ test("refuses to list by an empty channel", async () => {
   expect(result.text).toContain("channel");
 });
 
-// A client that keeps its registration and tokens in memory and hands the sign-in link to the test.
 function memoryProvider(redirectUrl: string) {
   let client: StoredOAuthClientInformation | undefined;
   let tokens: StoredOAuthTokens | undefined;

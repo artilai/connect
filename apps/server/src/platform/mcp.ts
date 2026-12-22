@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { AppError } from "@artil/errors";
 
-// Clients ask before calling a tool that sends something, and app directories check these.
+// MCP clients ask before calling a tool that sends something, and app directories check these.
 export const readOnlyHints = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -16,12 +16,11 @@ export const sendingHints = {
   openWorldHint: true,
 } satisfies ToolAnnotations;
 
-// Clients show a tool's title, and app directories look for it in the annotations.
+// App directories look for a tool's title in its annotations.
 export function withTitle(title: string, hints: ToolAnnotations) {
   return { title, annotations: { ...hints, title } };
 }
 
-// The field each tool takes to say which account it acts as, which can only be the signed-in one.
 export const actingAccountField = {
   agent: z
     .string()
@@ -40,7 +39,6 @@ export function actingAccountId({ agent, signedInAccountId }: ActingAccountOptio
   return signedInAccountId;
 }
 
-// Runs a tool: it answers with its result as JSON, or with what went wrong.
 export function createToolRunner(log: (line: string) => void) {
   return async function runTool<Result>(
     work: () => Promise<Result> | Result,

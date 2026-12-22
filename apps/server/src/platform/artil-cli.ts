@@ -1,13 +1,11 @@
 import { $ } from "bun";
 
-// The artil CLI on this computer, which agents talk through.
 export type ArtilCli = {
   installed: boolean;
-  // Installs it for whoever uses this computer's Bun.
   install: () => Promise<void>;
 };
 
-// The command that signs the artil CLI in to this server. --base-url needs artil 0.42.0 or newer.
+// --base-url needs artil 0.42.0 or newer.
 export function loginCommand(baseUrl: string) {
   return `artil auth login --base-url ${baseUrl}`;
 }

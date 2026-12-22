@@ -7,11 +7,9 @@ type ReplaceByNameOptions = { accountId: string; name: string; hash: string };
 
 type ListByNameOptions = { accountId: string; name: string };
 
-// A transaction a sign-in is replaced in.
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-// The account's sign-ins that go by a name a person gives, in any case. JavaScript folds the case, as
-// SQLite folds only ASCII, so what a command finds is what it revokes.
+// SQLite folds only ASCII, so JavaScript folds the case.
 function signInsNamed(reader: Database | Transaction, { accountId, name }: ListByNameOptions) {
   const wanted = name.trim().toLowerCase();
 
@@ -25,8 +23,7 @@ function signInsNamed(reader: Database | Transaction, { accountId, name }: ListB
 
 export function createTokensRepository(db: Database) {
   return {
-    // Signs the account in by the name, in place of its sign-ins of that name, holding the write
-    // lock from the first read, so two at once still leave one.
+    // Holds the write lock from the first read, so two sign-ins at once still leave one.
     replaceByName: ({ accountId, name, hash }: ReplaceByNameOptions) =>
       db.transaction(
         (tx) => {
@@ -41,7 +38,6 @@ export function createTokensRepository(db: Database) {
 
     listByName: (options: ListByNameOptions) => signInsNamed(db, options),
 
-    // Who a token signs in as.
     findByHash: (hash: string) =>
       db
         .select({ accountId: tokens.accountId, name: tokens.name, accountName: accounts.name })
@@ -50,7 +46,6 @@ export function createTokensRepository(db: Database) {
         .where(eq(tokens.hash, hash))
         .get(),
 
-    // The clients the account is signed in to, in the order they signed in.
     listByAccount: (accountId: string) =>
       db
         .select({ id: tokens.id, name: tokens.name, createdAt: tokens.createdAt })
@@ -62,7 +57,6 @@ export function createTokensRepository(db: Database) {
     revokeByHash: (hash: string) =>
       db.delete(tokens).where(eq(tokens.hash, hash)).returning({ id: tokens.id }).all().length > 0,
 
-    // Signs out the clients of these sign-ins, and counts them.
     revokeByIds: (ids: readonly string[]) =>
       db
         .delete(tokens)

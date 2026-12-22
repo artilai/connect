@@ -4,10 +4,8 @@ import { hashPassword, validatePassword } from "../domains/sign-in/password";
 import type { ReadSecret } from "../platform/commands";
 import { type Config, type Paths, writeConfig } from "../platform/config";
 
-// The flags artil-connect set reads, each naming a setting it changes.
 export const settingFlags = ["public", "local", "port", "password"];
 
-// What the flags of artil-connect set ask for.
 type SettingsChange = {
   public: boolean;
   local: boolean;
@@ -35,7 +33,6 @@ function readPort(given: string) {
   return port;
 }
 
-// The hash of a new password for the sign-in page, or undefined when the person stops.
 async function readNewPassword(readSecret: ReadSecret) {
   const newPassword = await readSecret({
     message: "A password the sign-in page asks for",
@@ -45,8 +42,6 @@ async function readNewPassword(readSecret: ReadSecret) {
   return newPassword ? hashPassword(newPassword) : undefined;
 }
 
-// Saves the settings the flags change and says what changed. The sign-in page asks for a new
-// password at once, and a new mode or port counts from the server's next start.
 export async function changeSettings({
   paths,
   config,
@@ -68,7 +63,6 @@ export async function changeSettings({
   if (change.password) {
     const newPasswordHash = await readNewPassword(readSecret);
 
-    // The person stopped before giving one.
     if (!newPasswordHash) return;
 
     passwordHash = newPasswordHash;

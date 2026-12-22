@@ -12,8 +12,6 @@ import { withQuotes } from "@artil/utils/text";
 import { atUsername, readChat, readSender } from "./chats";
 import type { InboundTelegram, TelegramProvider } from "./provider";
 
-// Telegram through a provider, the Bot API in the server: a bot is an address, and a chat with it,
-// private or in a group, is whom a message goes to.
 export class TelegramChannel extends Channel {
   readonly kind = "telegram";
 
@@ -86,8 +84,8 @@ export class TelegramChannel extends Channel {
     return chat ?? null;
   }
 
-  // A bot cannot start a chat with a person or a group, but it can write first to another bot that
-  // takes messages from bots.
+  // A bot cannot start a chat with a person or a group, but can write first to a bot that takes
+  // messages from bots.
   override recipientWritesFirst(chat: string) {
     return !chat.startsWith("@");
   }
@@ -112,7 +110,6 @@ export class TelegramChannel extends Channel {
     return this.#react(options, null);
   }
 
-  // A bot the account no longer holds has no token to react with.
   async #react({ id, token }: ReceiptOptions, emoji: string | null) {
     if (token) await this.#provider.react({ token, id, emoji });
   }
@@ -149,15 +146,12 @@ function received({
       to: [atUsername(bot)],
       from: {
         address: fromBot ? atUsername(fromBot) : senderId,
-        // A person shows by their name and @username, the way Telegram shows them.
         name: fromName && username ? `${fromName} (@${username})` : fromName,
         username: username ? atUsername(username) : null,
         // Telegram vouches for who sent each message to the bot.
         verified: true,
       },
-      // An answer to a message in a group goes to the group.
       group: group ? { address: chat, name: group.title } : undefined,
-      // A reply carries what it answers as a quote above its text.
       text: withQuotes(text, quote ? [quote] : []),
       files,
       replyTo: replyTo ?? undefined,

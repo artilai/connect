@@ -23,8 +23,6 @@ export function toConnection({ id, client, machine, tokenId }: ConnectionRecord)
   return { id, client, machine, tokenId };
 }
 
-// Where an agent runs, in the shape of Artil Cloud's runtime: here only ever the client connected
-// to it.
 export const runtimeSchema = z
   .object({
     kind: z.literal("client"),

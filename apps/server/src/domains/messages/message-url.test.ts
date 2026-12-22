@@ -146,7 +146,6 @@ test("lets an account write to itself at its Message URL only from one thread to
 
   expect(handedOver).toMatchObject({ channel: "url", toThread: null });
 
-  // The thread that took it answers, which wakes the one that wrote it.
   await codex.json(`/api/agents/${codex.id}/messages`, {
     replyTo: handedOver.messageId,
     text: "On it",

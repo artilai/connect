@@ -38,7 +38,6 @@ export class SetupStopped extends Error {
   override name = "SetupStopped";
 }
 
-// A prompt the person cancelled stops the setup without saving.
 function stopSetup(): never {
   cancel("Setup stopped; nothing more was saved.");
   throw new SetupStopped("Setup stopped");
@@ -84,8 +83,6 @@ async function createAccounts(context: CommandContext) {
 
 type SetUpChannelOptions = { context: CommandContext; channel: Channel; readSecret: ReadSecret };
 
-// Offers an address of a channel that takes a token to each account without one, in turn, and lets
-// someone wake the agent there.
 async function setUpChannel({ context, channel, readSecret }: SetUpChannelOptions) {
   function accountsWithout() {
     return context.accounts
@@ -164,7 +161,6 @@ async function setUpChannel({ context, channel, readSecret }: SetUpChannelOption
         log.warn(errorMessage(cause, `Could not add ${sender}`));
       }
     } else {
-      // The list keeps out whoever writes, and in a terminal account allow offers them to let in.
       log.info(
         `Write to ${account.name} on ${channel.name}, then let yourself in with: artil-connect account allow ${shellQuoted(account.name)} --channel ${channel.kind}`,
       );
@@ -252,7 +248,6 @@ async function setUpFiles(config: Config): Promise<S3Settings | null> {
 
 type SetUpModeOptions = { config: Config; tailscale?: Tailscale };
 
-// Local or public mode, with the sign-in page's password that public mode needs.
 async function setUpMode({ config, tailscale }: SetUpModeOptions) {
   const mode = requireAnswer(
     await select({
@@ -305,7 +300,6 @@ async function setUpMode({ config, tailscale }: SetUpModeOptions) {
   return { public: true, password: await hashPassword(newPassword) };
 }
 
-// Offers the artil CLI to a computer without it.
 async function installArtilCli(artil: ArtilCli) {
   if (artil.installed) return;
 
@@ -342,13 +336,10 @@ type RunSetupOptions = {
   artil: ArtilCli;
   migrationsFolder: string;
   tailscale?: Tailscale;
-  // Asks in the terminal for what connecting a channel takes, like a bot's token.
   readSecret: ReadSecret;
   out: (line: string) => void;
 };
 
-// Offers the artil CLI, asks for the accounts, their channels' addresses, files and mode, and
-// saves the config. The accounts and their addresses go to the database as soon as they are made.
 export async function runSetup({
   paths,
   config: savedConfig,

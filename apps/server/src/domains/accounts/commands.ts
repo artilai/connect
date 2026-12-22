@@ -22,29 +22,23 @@ type AccountCommandsOptions = {
   channels: ChannelsService;
   confirm: Confirm;
   out: (line: string) => void;
-  // Where agents reach the server, to tell them how to sign in.
   baseUrl: () => Promise<string>;
 };
 
 type SignInGuideOptions = { baseUrl: string; names: readonly string[] };
 
-// The account by its id or present name, and the name it takes.
 type RenameAccountOptions = { name: string; newName: string };
 
 type IssueTokenOptions = { name: string; tokenName: string };
 
-// The account, and the client by the name its sign-in goes by, or all of them.
 type RevokeOptions = { name: string; client: string };
 
-// The word revoke takes for every client an account is signed in to.
 export const everyClient = "all";
 
 type DescribeWakersOptions = Access;
 
-// How a date shows to a person, like Nov 10, 2026.
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
-// How each kind of client signs in as the accounts on this server.
 export function signInGuide({ baseUrl, names }: SignInGuideOptions) {
   return [
     `Sign in as ${names.length === 1 ? "the account" : "each account"} from its client:`,
@@ -92,7 +86,6 @@ export function createAccountCommands({
         .listConnectedByAccount(account.id)
         .map(({ channel, value }) => `${channels.get(channel).name} ${value}`);
 
-      // What differs from the default, where only the server's accounts wake the agent.
       const wakers = channels.list().flatMap(({ kind, name }) => {
         const { admit, senders } = access.read({ accountId: account.id, channel: kind });
         const listed = senders.map((sender) => accounts.toSenderName(sender)).join(", ");
@@ -110,7 +103,6 @@ export function createAccountCommands({
     }
   }
 
-  // Who wakes the agent on the channel, said in full.
   function describeWakers({ admit, senders }: DescribeWakersOptions) {
     const listed = senders.map((sender) => accounts.toSenderName(sender)).join(", ");
 
@@ -121,8 +113,6 @@ export function createAccountCommands({
     }[admit];
   }
 
-  // Everything about the account: where it is reached, the clients it is signed in to, and who
-  // wakes it on each channel it has.
   async function showAccount(name: string) {
     const account = accounts.getByIdOrName(name);
     const listening = connections.isListening(account.id);
@@ -131,7 +121,6 @@ export function createAccountCommands({
     const signIns = tokens.listByAccount(account.id);
     const serverUrl = await baseUrl();
 
-    // The client that listens through one of the sign-ins, like Claude Code on MacBook.
     const listener = connection && {
       tokenId: connection.tokenId,
       note: `${connection.machine ? `${connection.client} on ${connection.machine}` : connection.client}, ${listening ? "listening" : "not listening now"}`,
@@ -145,8 +134,6 @@ export function createAccountCommands({
 
     const connectedKinds = new Set(accountAddresses.map(({ channel }) => channel));
 
-    // The Message URL first, then each channel the account has an address on, or a list of its own
-    // for, which it can have before it connects one.
     const wakerRows = [
       urlChannel,
       ...channels.list().filter(({ kind }) => kind !== urlChannel.kind),
@@ -205,7 +192,6 @@ export function createAccountCommands({
     out(`Removed ${account.name}, with its messages and sign-ins.`);
   }
 
-  // A token's name, which revoke takes it by; all is a word of its own there.
   function readTokenName(given: string) {
     const tokenName = given.trim();
 
@@ -219,7 +205,6 @@ export function createAccountCommands({
     return tokenName;
   }
 
-  // A token for a computer without a browser, where the sign-in page cannot send its code back.
   async function issueToken({ name, tokenName }: IssueTokenOptions) {
     const account = accounts.getByIdOrName(name);
     const named = readTokenName(tokenName);

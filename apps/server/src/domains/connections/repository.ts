@@ -6,7 +6,6 @@ import type { Database } from "../../platform/db/connection";
 import { connections, tokens } from "../../platform/db/schema";
 import type { ConnectionRecord } from "./schema";
 
-// A client listens while its stream checked in lately, as one does every 30 seconds.
 const listenWindow = 90 * second;
 
 type ConnectOptions = {
@@ -14,14 +13,12 @@ type ConnectOptions = {
   tokenHash: string;
   client: string;
   machine: string | null;
-  // The account's last event, after which a client that is new to it starts.
   lastEventId: number;
 };
 
 type CheckInOptions = {
   accountId: string;
   id: string;
-  // The last event the client was sent, after which it hears on when it comes back.
   cursor: number;
 };
 
@@ -46,8 +43,6 @@ export function createConnectionsRepository(db: Database) {
   return {
     findByAccount,
 
-    // Connects a client in place of any other. The same client coming back resumes where it left
-    // off; another starts from now.
     connect({ accountId, tokenHash, client, machine, lastEventId }: ConnectOptions) {
       return db.transaction((tx) => {
         const current = tx
@@ -88,8 +83,6 @@ export function createConnectionsRepository(db: Database) {
       });
     },
 
-    // Says whether the client is still the account's connection, and notes that it listens and
-    // what it heard.
     checkIn: ({ accountId, id, cursor }: CheckInOptions) =>
       db
         .update(connections)

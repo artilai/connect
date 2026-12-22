@@ -20,7 +20,6 @@ type AccessCommandsOptions = {
 
 type Account = { id: string; name: string };
 
-// Whom a command lets wake the account's agent or keeps out, on the channel --channel names.
 type WhoOptions = { name: string; who: string; kind?: ChannelKind };
 
 type ReadChannelOptions = {
@@ -32,8 +31,6 @@ type ReadChannelOptions = {
 
 type SayWokenOptions = { account: Account; channel: Channel; admit: Admit; changed: boolean };
 
-// The channel --channel names, or else the one the account is connected to, as allow and
-// disallow take it and the terminal picks a sender on.
 export function readChannel({ account, kind, addresses, channels }: ReadChannelOptions) {
   if (kind) return channels.get(kind);
 
@@ -62,12 +59,10 @@ export function createAccessCommands({
   channels,
   out,
 }: AccessCommandsOptions) {
-  // Anyone or the team, when a command names one of them rather than a sender.
   function readGroup(who: string) {
     return groups.find((group) => group === who.trim().toLowerCase());
   }
 
-  // Says who wakes the agent once anyone or the team came in or went out.
   function sayWoken({ account, channel, admit, changed }: SayWokenOptions) {
     const now = changed ? " now" : "";
 
@@ -87,7 +82,6 @@ export function createAccessCommands({
     out(`${woken[admit]}${hint}`);
   }
 
-  // A sender, the team or anyone wakes the agent on the channel from now on.
   function allow({ name, who, kind }: WhoOptions) {
     const account = accounts.getByIdOrName(name);
     const channel = readChannel({ account, kind, addresses, channels });
@@ -110,7 +104,6 @@ export function createAccessCommands({
     );
   }
 
-  // A sender, the team or anyone no longer wakes the agent on the channel.
   function disallow({ name, who, kind }: WhoOptions) {
     const account = accounts.getByIdOrName(name);
     const channel = readChannel({ account, kind, addresses, channels });

@@ -10,7 +10,6 @@ const signedSchema = z.object({ exp: z.coerce.number().int(), sig: z.string().mi
 
 type CreateFileRoutesOptions = { files: FilesService; fileLinks: FileLinks };
 
-// A signed link downloads a file with no sign-in until it expires.
 export function createFileRoutes({ files, fileLinks }: CreateFileRoutesOptions) {
   return new Hono().get("/:id", async (c) => {
     const fileId = c.req.param("id");

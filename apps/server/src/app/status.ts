@@ -14,7 +14,6 @@ type ShowStatusOptions = FindStartProblemsOptions & {
   out: (line: string) => void;
 };
 
-// What keeps the server from starting as its config says.
 export function findStartProblems({ config, tailscale }: FindStartProblemsOptions) {
   const problems: string[] = [];
 
@@ -33,7 +32,6 @@ export function findStartProblems({ config, tailscale }: FindStartProblemsOption
   return problems;
 }
 
-// Whether the server answers on its port, as it does while it runs.
 async function isRunning(port: number) {
   try {
     const response = await fetch(`http://localhost:${port}/`, {
@@ -46,18 +44,15 @@ async function isRunning(port: number) {
   }
 }
 
-// Where the server is, whether it runs, and what keeps it from starting.
 export async function showStatus({ config, tailscale, context, out }: ShowStatusOptions) {
   const problems = findStartProblems({ config, tailscale });
 
-  // Tailscale may not give the public address, like when it is signed out.
   const address = await context.baseUrl().catch((cause: unknown) => {
     problems.push(errorMessage(cause, String(cause)));
 
     return `http://localhost:${config.port}`;
   });
 
-  // The port the running server took, which a new one in the config waits for its restart to be.
   const runningPort = (await findRunningPort(context.paths)) ?? config.port;
 
   const restart =

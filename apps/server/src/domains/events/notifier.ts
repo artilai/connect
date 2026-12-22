@@ -1,5 +1,3 @@
-// Wakes a stream that waits for a new event, and remembers a notification that came before it
-// waited.
 export function createNotifier() {
   let notified = false;
   let wakeWaiter: (() => void) | undefined;
@@ -10,7 +8,6 @@ export function createNotifier() {
       wakeWaiter?.();
     },
 
-    // Says whether a notification came before the timeout.
     wait(timeout: number) {
       const { promise, resolve } = Promise.withResolvers<boolean>();
 

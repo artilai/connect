@@ -6,7 +6,6 @@ import { minute, second } from "@artil/utils/time";
 import { createTestServer } from "../../app/testing";
 import { createReceivers } from "./receivers";
 
-// A channel whose provider is down the first time it starts.
 class FlakyChannel extends Channel {
   readonly kind = "test";
 
@@ -72,7 +71,6 @@ test("starts a channel again on an address after its start fails", async () => {
   ]);
 });
 
-// A channel that fails three times, the third after it ran for a while, and then stays up.
 class FailingChannel extends Channel {
   readonly kind = "test";
 

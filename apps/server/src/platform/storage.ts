@@ -5,8 +5,6 @@ import { decryptBytes, encryptBytes } from "./db/encryption";
 
 type StoredObject = { key: string; bytes: Uint8Array; type: string };
 
-// Where files keep their bytes.
-// A file with its bytes, to keep or to send on.
 export type Upload = { name: string; type: string; size: number; content: Uint8Array };
 
 export type FileStore = {
@@ -33,7 +31,6 @@ export function createS3Store({
   } satisfies FileStore;
 }
 
-// The bucket keeps each file's bytes encrypted, so it holds nothing it can read.
 const contentLabel = "files.content";
 
 export function encryptContent(bytes: Uint8Array) {
@@ -44,7 +41,6 @@ export function decryptContent(sealed: Uint8Array) {
   return decryptBytes(sealed, contentLabel);
 }
 
-// Writes a file and reads it back, so setup finds out at once whether the bucket takes files.
 export async function checkStore(store: FileStore) {
   const key = `checks/${crypto.randomUUID()}`;
   const bytes = new TextEncoder().encode("artil-connect");

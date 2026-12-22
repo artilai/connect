@@ -36,7 +36,6 @@ function invalid(message: string) {
   return new AppError({ code: "invalid_input", message });
 }
 
-// A channel without a token to connect with, like the Message URL, has its addresses by itself.
 function nothingToConnect(channel: Channel) {
   return invalid(
     `Every account has its ${channel.name} already; there is nothing to connect or disconnect`,
@@ -48,15 +47,12 @@ export function createAddressesService({
   accounts,
   channels,
 }: CreateAddressesServiceOptions) {
-  // The account's address on the channel. A channel that connects none, like the Message URL, gives
-  // every account one by itself: its id, which comes the first time the server needs it.
   function findByAccount({ accountId, channel }: FindByAccountOptions) {
     return channels.get(channel).connect
       ? addressesRepository.findByAccount({ accountId, channel })
       : addressesRepository.findOrAdd({ accountId, channel, value: accountId });
   }
 
-  // The address with the value on the channel, of whichever account holds it.
   function findByValue({ channel, value }: FindByValueOptions) {
     if (channels.get(channel).connect) return addressesRepository.findByValue({ channel, value });
 
@@ -65,8 +61,6 @@ export function createAddressesService({
     return account ? findByAccount({ accountId: account.id, channel }) : undefined;
   }
 
-  // The address a person means on the channel: one of the server's accounts, by its name or id,
-  // stands for its address there, and anything else is as the channel reads it.
   function readAddress({ channel, input, parse }: ReadAddressOptions) {
     const account = accounts.findByIdOrName(input);
 
@@ -84,7 +78,6 @@ export function createAddressesService({
     findByAccount,
     findByValue,
 
-    // The address on the channel of one of the server's accounts, by the account's name or id.
     findByAccountIdOrName({ channel, account }: FindByAccountIdOrNameOptions) {
       const found = accounts.findByIdOrName(account);
 
@@ -94,7 +87,6 @@ export function createAddressesService({
     listConnectedByAccount: addressesRepository.listConnectedByAccount,
     listConnected: addressesRepository.listConnected,
 
-    // The addresses the account connected, and its own on each channel that connects none.
     listByAccount: (accountId: string) => [
       ...addressesRepository.listConnectedByAccount(accountId),
       ...channels
@@ -104,7 +96,6 @@ export function createAddressesService({
         ),
     ],
 
-    // Whom a message goes to, as the channel writes them.
     readRecipients({ channel, to }: ReadRecipientsOptions) {
       const { name, labels, limits } = channel;
 
@@ -129,7 +120,6 @@ export function createAddressesService({
       });
     },
 
-    // A sender as the channel writes them in from, which a list names.
     readSender({ channel, input }: ReadSenderOptions) {
       const sender = readAddress({
         channel,
@@ -142,7 +132,6 @@ export function createAddressesService({
       return sender;
     },
 
-    // A channel a person connects an address of, by the token it asks for.
     getConnectable(kind: ChannelKind) {
       const channel = channels.get(kind);
 
@@ -151,8 +140,6 @@ export function createAddressesService({
       return channel;
     },
 
-    // Connects an address of the channel to the account with the token the channel asks for. One
-    // account at a time holds an address, and the account's other address on the channel goes.
     async connect({ accountId, kind, token }: ConnectOptions) {
       const channel = channels.get(kind);
 
@@ -177,7 +164,6 @@ export function createAddressesService({
       return { ...connected, channel };
     },
 
-    // Keeps the address and its messages, without the token that lets it send.
     async disconnect({ accountId, kind }: DisconnectOptions) {
       const channel = channels.get(kind);
       const address = addressesRepository.disconnect({ accountId, channel: kind });

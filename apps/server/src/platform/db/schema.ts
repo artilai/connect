@@ -10,8 +10,6 @@ import {
 
 import { encryptedText } from "./encryption";
 
-// What the database keeps of who wakes an agent: a list's setting, why a message did not wake the
-// agent, and how one that did got in.
 export const admits = ["anyone", "team", "list"] as const;
 
 export const refusals = ["self", "sender", "outsider", "unverified"] as const;
@@ -41,7 +39,6 @@ export const accounts = sqliteTable(
     name: text("name").notNull(),
     createdAt: createdAt(),
   },
-  // The CLI picks an account by its name, in any case.
   (table) => [uniqueIndex("accounts_name_idx").on(sql`lower(${table.name})`)],
 );
 
@@ -53,19 +50,15 @@ export const tokens = sqliteTable(
       .notNull()
       .references(() => accounts.id, { onDelete: "cascade" }),
     hash: text("hash").notNull().unique(),
-    // Whom the token was issued to, like "artil on MacBook" or an MCP client's name.
     name: text("name").notNull(),
     createdAt: createdAt(),
   },
   (table) => [index("tokens_account_id_idx").on(table.accountId)],
 );
 
-// A sign-in a client asked for: pending until someone picks an account on the sign-in page, then
-// holding the code the client trades for a token, once.
 export const signIns = sqliteTable("sign_ins", {
   id: id(),
   kind: text("kind", { enum: ["cli", "oauth"] }).notNull(),
-  // An MCP client registers itself, and only the same client may trade the code.
   clientId: text("client_id"),
   clientName: text("client_name").notNull(),
   redirectUri: text("redirect_uri").notNull(),
@@ -76,8 +69,6 @@ export const signIns = sqliteTable("sign_ins", {
   expiresAt: timestamp("expires_at").notNull(),
 });
 
-// A bot keeps its row once disconnected, without its token, so the messages it carried stay; one
-// account at a time holds it.
 export const addresses = sqliteTable(
   "addresses",
   {
@@ -87,7 +78,7 @@ export const addresses = sqliteTable(
       .references(() => accounts.id, { onDelete: "cascade" }),
     channel: text("channel").notNull(),
     value: text("value").notNull(),
-    // The column keeps its old name, which the key that encrypts it is made from.
+    // The column keeps its old name: the key that encrypts it is made from it.
     token: encryptedText("addresses", "credentials"),
     createdAt: createdAt(),
   },
@@ -124,23 +115,17 @@ export const messages = sqliteTable(
       .references(() => addresses.id, { onDelete: "cascade" }),
     channel: text("channel").notNull(),
     direction: text("direction", { enum: ["inbound", "outbound"] }).notNull(),
-    // The provider's id for the message, which a provider that delivers twice repeats. Bots number
-    // their messages each on their own, so it tells messages apart only at one address. Both
-    // copies of a message on the Message URL hold the one id the channel gave it.
+    // A provider that delivers a message twice repeats its id, and each bot numbers its messages on
+    // its own.
     externalId: text("external_id"),
-    // The provider's thread the message is in, which every message in it shares, like a Slack
-    // thread.
     externalThread: text("external_thread"),
-    // Who sent an inbound message, or the group it came in, or the recipients of an outbound one.
     counterpart: text("counterpart").notNull(),
     counterpartName: encryptedText("messages", "counterpart_name"),
-    // Who wrote a message that came in a group, and the name they go by.
     author: text("author"),
     authorName: encryptedText("messages", "author_name"),
     to: text("to", { mode: "json" }).$type<string[]>().notNull(),
     subject: encryptedText("messages", "subject"),
     text: encryptedText("messages", "text").notNull(),
-    // The thread of the client that sent the message, which an answer to it wakes.
     clientThread: text("client_thread"),
     status: text("status", {
       enum: ["received", "refused", "sending", "sent", "failed"],
@@ -148,7 +133,6 @@ export const messages = sqliteTable(
     refusal: text("refusal", { enum: refusals }),
     admission: text("admission", { enum: admissions }),
     error: text("error"),
-    // When the agent last answered the message, after which its sender no longer sees it read.
     answeredAt: timestamp("answered_at"),
     createdAt: createdAt(),
   },
@@ -158,14 +142,12 @@ export const messages = sqliteTable(
     uniqueIndex("messages_address_id_external_id_idx")
       .on(table.addressId, table.direction, table.externalId)
       .where(sql`${table.externalId} is not null`),
-    // Finds the thread a message wakes.
     index("messages_client_thread_idx")
       .on(table.addressId, table.createdAt)
       .where(sql`${table.clientThread} is not null`),
   ],
 );
 
-// Values a channel keeps between its messages, by key.
 export const channelState = sqliteTable(
   "channel_state",
   {
@@ -183,15 +165,11 @@ export const files = sqliteTable(
     accountId: text("account_id")
       .notNull()
       .references(() => accounts.id, { onDelete: "cascade" }),
-    // The id of the message the file came or went with.
     messageId: text("message_id").notNull(),
     name: encryptedText("files", "name").notNull(),
     type: text("type").notNull(),
     size: integer("size").notNull(),
-    // Where the bytes are in the bucket; null when the server kept only the file's description.
     key: text("key"),
-    // When the file goes, for the files a message on the Message URL brought before the server kept
-    // its messages.
     expiresAt: timestamp("expires_at"),
     createdAt: createdAt(),
   },
@@ -214,7 +192,6 @@ export const events = sqliteTable(
   (table) => [index("events_account_id_id_idx").on(table.accountId, table.id)],
 );
 
-// The one client that hears an account's new messages.
 export const connections = sqliteTable("connections", {
   accountId: text("account_id")
     .primaryKey()
@@ -225,8 +202,6 @@ export const connections = sqliteTable("connections", {
     .references(() => tokens.hash, { onDelete: "cascade" }),
   client: text("client").notNull(),
   machine: text("machine"),
-  // The client hears the events after this one: those since it connected, or since the last event
-  // it was sent when it comes back.
   startsAfter: integer("starts_after").notNull(),
   listenedAt: timestamp("listened_at"),
 });

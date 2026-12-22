@@ -25,13 +25,11 @@ export type MessageRecord = Omit<
 
 export type NewMessage = Omit<typeof messages.$inferInsert, "createdAt">;
 
-// A null accountId lists every account's messages, as on a shared channel.
 export type MessageFilter = {
   accountId: string | null;
   channel?: ChannelKind;
   direction?: "inbound" | "outbound";
   counterpart?: string;
-  // Lists the messages older than this one, to page back.
   before?: string;
   limit?: number;
 };
@@ -67,7 +65,6 @@ export const draftSchema = z.object({
   subject: z.string().trim().max(240, "Subject must be at most 240 characters").optional(),
   text: z.string().min(1, "Text cannot be empty").max(maxText, "Text is too long"),
   attachments: attachmentsSchema.optional(),
-  // A thread is whatever a client calls its conversation, like a Codex thread id.
   thread: labelSchema("A thread", 128)
     .optional()
     .describe("The thread of your client you send from, which an answer to the message wakes"),
@@ -128,7 +125,6 @@ type Message = z.infer<typeof messageSchema>;
 export function toMessage({ attachments, ...message }: MessageRecord, links: FileLinks): Message {
   return {
     ...message,
-    // Copies and Message-IDs are email's, which only Artil Cloud carries.
     cc: [],
     thread: null,
     attachments: attachments.map((attachment) => toAttachment(attachment, { links })),

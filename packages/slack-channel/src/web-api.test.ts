@@ -8,9 +8,6 @@ import { createWebApi } from "./web-api";
 
 const tokens = { bot: "xoxb-1-bot", app: "xapp-1-app" };
 
-// What Slack answers: a call with a JSON body, and a request for a file with its content; a list
-// answers one request each, its last the rest. A call is answered by its method, or by its method
-// and arguments, like "users.info?user=U0EVE0001".
 type Answer = {
   status?: number;
   body?: unknown;
@@ -41,7 +38,6 @@ function setup({ answers = {}, heartbeat }: SetupOptions = {}) {
       const token = new Headers(init.headers).get("authorization")?.replace("Bearer ", "") ?? null;
       const { hostname, pathname } = new URL(url);
 
-      // Files come and go at files.slack.com, everything else at the Web API.
       if (hostname === "files.slack.com") {
         const method = pathname.startsWith("/upload/") ? "upload" : "download";
         const body = method === "upload" ? await new Response(init.body).text() : pathname;
@@ -92,7 +88,6 @@ const launchAnswer = { body: { ok: true, channel: { id: "C0LAUNCH01", name: "lau
 
 const botInfoAnswer = { body: { ok: true, bot: { id: "B0BOT0001", app_id: "A0APP0001" } } };
 
-// What Slack answers a bot that opens a Socket Mode connection at the url.
 function connectingTo(url: string) {
   return { "auth.test": botAnswer, "apps.connections.open": { body: { ok: true, url } } };
 }
@@ -154,8 +149,6 @@ async function until(done: () => boolean) {
 
 type SocketModeOptions = { app?: string };
 
-// Slack's side of Socket Mode: greets each connection the server opens, naming the app it is for,
-// and keeps the ids of the envelopes the server acknowledged.
 function socketMode({ app = "A0APP0001" }: SocketModeOptions = {}) {
   const connections: ServerWebSocket[] = [];
   const acks: string[] = [];
@@ -175,7 +168,6 @@ function socketMode({ app = "A0APP0001" }: SocketModeOptions = {}) {
     },
   });
 
-  // The connection the server opened as the index says, once it opens it.
   async function connection(index: number) {
     await until(() => connections.length > index);
 
@@ -205,7 +197,6 @@ type File = {
   url_private_download?: string;
 };
 
-// An event as Slack sends it in an envelope.
 type Event = {
   type: string;
   subtype?: string;
@@ -232,8 +223,6 @@ function envelope({ id, event }: EnvelopeOptions) {
 
 type ReceiveOptions = { events: Event[]; answers?: Answers };
 
-// Sends each event over Socket Mode in an envelope of its own, the way Slack does, and stops once
-// the server acknowledged them all.
 async function receive({ events, answers = {} }: ReceiveOptions) {
   const socket = socketMode();
 
@@ -327,7 +316,7 @@ test("takes what mentions the bot in a channel, by the channel's name and the th
   const { taken, requests } = await receive({
     events: [
       { ...inLaunch, thread_ts: "1700000000.000100" },
-      // A mention in a direct message comes as a message too, which the bot takes.
+      // Slack sends a mention in a direct message as a message too.
       { ...inLaunch, channel: "D0ADA0001" },
       { ...inLaunch, type: "message", channel_type: "channel", text: "Hi all" },
     ],
@@ -360,7 +349,6 @@ test("quotes what was said in a channel's thread since the bot last wrote there"
     events: [{ ...inLaunch, thread_ts: "1700000000.000100" }],
     answers: {
       "users.info?user=U0EVE0001": { body: { ok: true, user: { name: "eve", real_name: "Eve" } } },
-      // The thread comes in two pages.
       "conversations.replies": [
         {
           body: {
@@ -377,7 +365,6 @@ test("quotes what was said in a channel's thread since the bot last wrote there"
             ok: true,
             messages: [
               { user: "U0EVE0001", text: "The column is there &amp; empty" },
-              // A file alone says nothing to quote.
               { user: "U0EVE0001", text: "" },
               { bot_profile: { name: "CI" }, text: "Build 42 failed" },
             ],
@@ -459,11 +446,7 @@ test("downloads a message's files with the bot token, and describes the ones it 
       },
     ],
     answers: {
-      download: [
-        { content: fileBytes },
-        // Slack's sign-in page, which it shows a bot without the files:read scope.
-        { type: "text/html", content: "<html>Sign in</html>" },
-      ],
+      download: [{ content: fileBytes }, { type: "text/html", content: "<html>Sign in</html>" }],
     },
   });
 
@@ -499,7 +482,6 @@ test("acknowledges an envelope as it comes, and takes its event before connectin
   const started = slack.start({
     tokens,
     signal: controller.signal,
-    // Takes the event only after Slack has it acknowledged, as after a slow download.
     onEvents: async (batch) => {
       await until(() => socket.acks.length === 1);
       taken.push(...batch);
@@ -521,7 +503,6 @@ test("acknowledges an envelope as it comes, and takes its event before connectin
 
 type StartFailingOptions = { url: string; heartbeat?: number; onEvents?: () => Promise<void> };
 
-// Starts the bot on a Socket Mode connection where something goes wrong, and returns how it ended.
 function startFailing({ url, heartbeat, onEvents = async () => {} }: StartFailingOptions) {
   const { slack } = setup({
     heartbeat,
@@ -564,7 +545,6 @@ test("fails when Slack closes the connection, for the server to start again", as
 const handshakeGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 test("fails a connection that stops answering, as after the computer slept", async () => {
-  // A server that takes the connection and then answers nothing, not even a ping.
   const silent = Bun.listen({
     hostname: "127.0.0.1",
     port: 0,
@@ -642,7 +622,6 @@ test("answers in the thread of the message it answers, and beside one in a direc
   const { slack, requests } = setup({ answers: { "chat.postMessage": postedAnswer } });
   const answer = { token: "xoxb-1-bot", text: "On it", files: [] };
 
-  // Answers to a message that starts its thread, and to one in the thread of another.
   const inChannel = {
     replyTo: "C0LAUNCH01:1700000000.000300",
     thread: "C0LAUNCH01:1700000000.000300",

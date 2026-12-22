@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import type { Channel } from "@artil/channels/contract";
 
-// A channel's kind, which the channel names.
 export type ChannelKind = string;
 
 export const channelKindSchema = z.string().describe("The channel's kind, which the channel names");

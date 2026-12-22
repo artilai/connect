@@ -11,7 +11,6 @@ export function createFilesRepository(db: Database) {
 
     findById: (id: string) => db.select().from(files).where(eq(files.id, id)).get(),
 
-    // The files of each message, in the order they came.
     listByMessages(messageIds: readonly string[]) {
       const rows =
         messageIds.length === 0

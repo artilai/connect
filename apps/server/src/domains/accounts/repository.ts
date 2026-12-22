@@ -12,7 +12,6 @@ export function createAccountsRepository(db: Database) {
     return db.select().from(accounts).where(eq(accounts.id, id)).get();
   }
 
-  // An account goes by its id or, in any case, its name.
   function findByIdOrName(idOrName: string) {
     const lowercase = idOrName.trim().toLowerCase();
 
@@ -31,7 +30,6 @@ export function createAccountsRepository(db: Database) {
 
     findByIdOrName,
 
-    // In the order they were made.
     list: () =>
       db
         .select()

@@ -27,8 +27,6 @@ function describeClient({ kind, clientName }: SignInRecord) {
   return kind === "cli" ? `The artil CLI on ${clientName}` : clientName;
 }
 
-// The page a person picks the account on for a client that signs in, and proves they run the server
-// with its password when it has one.
 export function createSignInPageRoutes({
   signIns,
   accounts,
@@ -60,7 +58,6 @@ export function createSignInPageRoutes({
     params: Record<string, string>;
   };
 
-  // The code, or the refusal, goes back to the client the way OAuth sends it.
   function redirectUrl({ signIn, origin, params }: RedirectUrlOptions) {
     const redirect = new URL(signIn.redirectUri);
 
@@ -73,74 +70,70 @@ export function createSignInPageRoutes({
     return redirect.href;
   }
 
-  return (
-    new Hono()
-      .use(async (c, next) => {
-        c.header("Cache-Control", "no-store");
-        c.header("X-Frame-Options", "DENY");
-        await next();
-      })
-      .get("/:id", async (c) => {
+  return new Hono()
+    .use(async (c, next) => {
+      c.header("Cache-Control", "no-store");
+      c.header("X-Frame-Options", "DENY");
+      await next();
+    })
+    .get("/:id", async (c) => {
+      const signIn = signIns.findPending(c.req.param("id"));
+
+      if (!signIn) return c.html(<ExpiredPage />, 404);
+
+      const account = c.req.query("account");
+
+      const selectedAccountId = account ? accounts.findByIdOrName(account)?.id : undefined;
+
+      return c.html(await renderPage({ signIn, selectedAccountId }));
+    })
+    .post(
+      "/:id",
+      csrf({ origin: (origin, c) => origin === hosts.requestOrigin(c.req.raw) }),
+      async (c) => {
         const signIn = signIns.findPending(c.req.param("id"));
 
         if (!signIn) return c.html(<ExpiredPage />, 404);
 
-        // The CLI names the account it signs in as, which the page then selects.
-        const account = c.req.query("account");
+        const form = decisionSchema.safeParse(await c.req.parseBody());
+        const origin = hosts.requestOrigin(c.req.raw);
 
-        const selectedAccountId = account ? accounts.findByIdOrName(account)?.id : undefined;
+        if (!form.success || form.data.decision === "deny") {
+          signIns.deny(signIn.id);
 
-        return c.html(await renderPage({ signIn, selectedAccountId }));
-      })
-      // Only the page itself posts a decision, from the address the server answers at.
-      .post(
-        "/:id",
-        csrf({ origin: (origin, c) => origin === hosts.requestOrigin(c.req.raw) }),
-        async (c) => {
-          const signIn = signIns.findPending(c.req.param("id"));
+          return c.redirect(
+            redirectUrl({ signIn, origin, params: { error: "access_denied" } }),
+            303,
+          );
+        }
 
-          if (!signIn) return c.html(<ExpiredPage />, 404);
+        const account = form.data.account ? accounts.findById(form.data.account) : undefined;
 
-          const form = decisionSchema.safeParse(await c.req.parseBody());
-          const origin = hosts.requestOrigin(c.req.raw);
+        if (!account)
+          return c.html(
+            await renderPage({ signIn, selectedAccountId: undefined, error: "Pick an account" }),
+            400,
+          );
 
-          if (!form.success || form.data.decision === "deny") {
-            signIns.deny(signIn.id);
+        const passwordResult = await password.check(form.data.password ?? "");
 
-            return c.redirect(
-              redirectUrl({ signIn, origin, params: { error: "access_denied" } }),
-              303,
-            );
-          }
+        if (passwordResult !== "right") {
+          const error =
+            passwordResult === "wrong"
+              ? "Wrong password"
+              : "Too many wrong passwords; wait a minute and try again";
 
-          const account = form.data.account ? accounts.findById(form.data.account) : undefined;
+          return c.html(
+            await renderPage({ signIn, selectedAccountId: account.id, error }),
+            passwordResult === "wrong" ? 401 : 429,
+          );
+        }
 
-          if (!account)
-            return c.html(
-              await renderPage({ signIn, selectedAccountId: undefined, error: "Pick an account" }),
-              400,
-            );
+        const code = signIns.approve({ id: signIn.id, accountId: account.id });
 
-          const passwordResult = await password.check(form.data.password ?? "");
+        if (!code) return c.html(<ExpiredPage />, 404);
 
-          if (passwordResult !== "right") {
-            const error =
-              passwordResult === "wrong"
-                ? "Wrong password"
-                : "Too many wrong passwords; wait a minute and try again";
-
-            return c.html(
-              await renderPage({ signIn, selectedAccountId: account.id, error }),
-              passwordResult === "wrong" ? 401 : 429,
-            );
-          }
-
-          const code = signIns.approve({ id: signIn.id, accountId: account.id });
-
-          if (!code) return c.html(<ExpiredPage />, 404);
-
-          return c.redirect(redirectUrl({ signIn, origin, params: { code } }), 303);
-        },
-      )
-  );
+        return c.redirect(redirectUrl({ signIn, origin, params: { code } }), 303);
+      },
+    );
 }

@@ -11,7 +11,6 @@ import type {
   TelegramReaction,
 } from "./provider";
 
-// Artil holds the bot at its @username, with its token.
 async function findToken(address: string) {
   return address === "@acmesupportbot" ? "123456:ABC" : null;
 }
@@ -50,7 +49,6 @@ function setup(inbound: TelegramEvent[] = []) {
 
 type Channel = ReturnType<typeof setup>["channel"];
 
-// Takes a webhook the way the server does, and returns what the channel handed it.
 async function takeWebhook(channel: Channel) {
   const received: ChannelEvent[] = [];
 
@@ -73,7 +71,6 @@ const outbound: OutboundMessage = {
   replyTo: "42:7",
 };
 
-// Telegram sends through its provider, so it never hands a message back to the server.
 async function deliver() {
   throw new Error("Telegram handed a message back to the server");
 }

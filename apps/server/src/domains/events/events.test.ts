@@ -10,7 +10,6 @@ import {
 
 type AddEventOptions = { server: TestServer; accountId: string };
 
-// An event as a channel's message brings one, with a message id of its own.
 function addEvent({ server, accountId }: AddEventOptions) {
   const messageId = crypto.randomUUID();
 
@@ -24,7 +23,7 @@ function addEvent({ server, accountId }: AddEventOptions) {
 
 type SentEventOptions = { server: TestServer; accountId: string; messageId: string };
 
-// The stream notes the last event it sent right after sending it, a moment after the client reads it.
+// The stream notes an event right after sending it, a moment after the client reads it.
 async function untilNoted({ server, accountId, messageId }: SentEventOptions) {
   const sentEvent = server.services.events
     .listLatest(accountId)
@@ -76,7 +75,6 @@ test("resumes after the last event it sent when the same client comes back witho
   await untilNoted({ server, accountId: codex.id, messageId: heard });
   first.close();
 
-  // What comes while the server restarts, for one.
   const missed = addEvent({ server, accountId: codex.id });
   const second = await openStream(codex, `?connection=${await connectClient(codex)}`);
 

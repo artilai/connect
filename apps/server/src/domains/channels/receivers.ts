@@ -9,34 +9,28 @@ import type { ChannelKind } from "./schema";
 
 type ReceiveEventsOptions = { receive: Receive; channel: ChannelKind; events: ChannelEvent[] };
 
-// Takes what a channel handed over: each message that reached one of its addresses.
 export async function receiveEvents({ receive, channel, events }: ReceiveEventsOptions) {
   for (const event of events) {
     if (event.type === "message.received") await receive({ channel, message: event.message });
   }
 }
 
-// A channel that fails to start on an address starts again after a while, and longer each time.
 const firstRetryDelay = second;
 
 const longestRetryDelay = minute;
 
 type CreateReceiversOptions = {
   channel: Channel;
-  // Where the channel's provider posts, which a channel on a server nothing can reach goes without.
   webhookUrl?: string;
   webhookSecret: string;
   addresses: AddressesService;
   receive: Receive;
   log: (line: string) => void;
-  // Waits before starting the channel again; tests make it instant.
   sleep?: (milliseconds: number, signal: AbortSignal) => Promise<void>;
 };
 
 type RunningReceiver = { token: string; controller: AbortController };
 
-// Starts the channel on each address connected to it, as the addresses the database holds change;
-// the channel chooses how their messages come.
 export function createReceivers({
   channel,
   webhookUrl,
@@ -48,9 +42,6 @@ export function createReceivers({
 }: CreateReceiversOptions) {
   const runningReceivers = new Map<string, RunningReceiver>();
 
-  // Keeps the channel started on the address until the signal aborts. A start that fails is tried
-  // again, so a channel that gives up on an error comes back; one that returns is done, like a
-  // channel whose provider posts to the webhook from then on.
   async function run({ value, token }: ConnectedAddress, signal: AbortSignal) {
     let retryDelay = firstRetryDelay;
 
@@ -72,7 +63,6 @@ export function createReceivers({
 
         log(`${value} on ${channel.kind}: ${errorMessage(cause, String(cause))}`);
 
-        // A start that ran a while before it failed was well, so the waits begin again.
         if (Date.now() - startedAt > longestRetryDelay) retryDelay = firstRetryDelay;
 
         await sleep(retryDelay, signal);

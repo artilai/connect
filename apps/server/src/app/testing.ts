@@ -30,7 +30,6 @@ const migrationsFolder = fileURLToPath(new URL("../../migrations", import.meta.u
 
 export const origin = "http://localhost:4747";
 
-// What a test posts to the API.
 type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
 
 const testInboundSchema = z.object({
@@ -39,25 +38,17 @@ const testInboundSchema = z.object({
   from: z.string(),
   text: z.string().default(""),
   username: z.string().nullable().default(null),
-  // The group the message came in, by its address and name.
   group: z.object({ address: z.string(), name: z.string().nullable() }).optional(),
   replyTo: z.string().optional(),
-  // The provider's thread the message is in.
   thread: z.string().optional(),
 });
 
-// A message someone sends to one of the test channel's addresses.
 type TestInbound = z.input<typeof testInboundSchema> & { files?: InboundFile[] };
 
 type TestReceipt = "read" | "answered";
 
-// Where the test channel's provider signs what it posts to the webhook.
 export const testWebhookHeader = "x-test-secret";
 
-// A channel of the contract that tests drive in place of a provider, so the server is tested
-// through the contract alone. An address is a word with an @ before it, which the server starts
-// on to hand over what a test queued for it; a webhook takes a message posted with the channel's
-// webhook secret, and the channel keeps what the server sends.
 class TestChannel extends Channel {
   readonly kind = "test";
 
@@ -69,26 +60,20 @@ class TestChannel extends Channel {
     token: "word, which names the address @word",
   };
 
-  // Small, so a test reaches each of them.
   override readonly limits = { recipients: 1, text: 100, files: 2, fileSize: 10 };
 
   readonly sent: SendOptions[] = [];
 
-  // What the channel showed senders the agent did with their messages.
   readonly receipts: (ReceiptOptions & { receipt: TestReceipt })[] = [];
 
-  // Whether the provider is down, so that what the server sends, and the receipts it shows, fail.
   down = false;
 
-  // What a read receipt waits for before the channel shows it, as a slow provider would.
   readDelay: Promise<void> | undefined;
 
-  // What the server started on, which a test waits for.
   readonly started: Promise<void>[] = [];
 
   readonly #queued = new Map<string, ChannelEvent[]>();
 
-  // Queues a message for the address the word names, which comes when the server starts on it.
   queue(word: string, inbound: TestInbound) {
     this.#queued.set(word, [...(this.#queued.get(word) ?? []), toTestEvent(inbound)]);
   }
@@ -138,7 +123,6 @@ class TestChannel extends Channel {
 
     const id = `out-${this.sent.length}`;
 
-    // An answer goes in the thread of what it answers, and any other message starts a thread.
     return { id, thread: options.message.thread ?? id };
   }
 
@@ -181,8 +165,6 @@ const contractPath = fileURLToPath(
   new URL("../../../../packages/channels/src/contract.ts", import.meta.url),
 );
 
-// The source of a channel of someone's own, as a module beside the server's data would hold one,
-// built for the contract's version unless a test names another.
 export function channelModule(kind: string, builtFor = contractVersion) {
   return `import { Channel } from ${JSON.stringify(contractPath)};
 
@@ -212,12 +194,10 @@ export const channel = new EchoChannel();
 `;
 }
 
-// The test channel as the server comes with one, for tests of the commands.
 export function createTestChannel() {
   return new TestChannel();
 }
 
-// A port nothing listens on now, for a test that starts the server on a port of its own.
 export async function findFreePort() {
   const probe = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
   const port = probe.port ?? 0;
@@ -228,7 +208,6 @@ export async function findFreePort() {
 }
 
 type CreateTestServerOptions = {
-  // The password the sign-in page asks for.
   password?: string;
   publicUrl?: string;
   files?: boolean;
@@ -236,10 +215,8 @@ type CreateTestServerOptions = {
 
 type CallOptions = RequestInit & { token?: string };
 
-// Signs file links and makes the key the database and the bucket encrypt with.
 const secret = "secret-of-the-test-server-of-at-least-32-chars";
 
-// The whole server on an in-memory database, answering requests without a port.
 export async function createTestServer({
   password,
   publicUrl,
@@ -251,13 +228,11 @@ export async function createTestServer({
   const baseUrl = publicUrl ?? origin;
   const hashed = password ? await hashPassword(password) : null;
 
-  // The test channel in place of the ones with a provider, and the forum, as the server comes with it.
   const channels = new Map<ChannelKind, Channel>([
     ["test", testChannel],
     [forumChannel.kind, forumChannel],
   ]);
 
-  // What the server logs, as its terminal shows it.
   const logs: string[] = [];
 
   const services = createServices({
@@ -290,7 +265,6 @@ export async function createTestServer({
     return app.request(path, { ...init, headers: merged });
   }
 
-  // An account signed in with a token of its own.
   function account(name: string) {
     const created = services.accounts.create(name);
     const token = services.tokens.issue({ accountId: created.id, name: `${name}'s client` });
@@ -311,7 +285,6 @@ export async function createTestServer({
 
   type ConnectAddressOptions = { account: TestAccountRecord; word: string };
 
-  // Connects the test channel's address @word to the account.
   async function connectAddress({ account: owner, word }: ConnectAddressOptions) {
     const { address } = await services.addresses.connect({
       accountId: owner.id,
@@ -322,8 +295,6 @@ export async function createTestServer({
     return address.value;
   }
 
-  // Starts the test channel on its connected addresses, the way the server does, and waits until
-  // each handed over what was queued for it.
   async function deliverQueued() {
     const receivers = createReceivers({
       channel: testChannel,
@@ -359,7 +330,6 @@ export type TestServer = Awaited<ReturnType<typeof createTestServer>>;
 
 export type TestAccount = ReturnType<TestServer["account"]>;
 
-// A PKCE pair, as a client makes one for each sign-in.
 export function pkce() {
   const verifier = randomSecret();
 
@@ -368,7 +338,6 @@ export function pkce() {
 
 type StreamedEvent = Omit<Event, "createdAt"> & { createdAt: string };
 
-// Connects a client to the account, as one does before it listens.
 export async function connectClient(account: TestAccount, client = "test client") {
   const response = await account.call(`/api/agents/${account.id}/connection`, {
     method: "PUT",
@@ -379,7 +348,6 @@ export async function connectClient(account: TestAccount, client = "test client"
   return z.object({ id: z.uuid() }).parse(await response.json()).id;
 }
 
-// Opens the account's event stream at this query, and reads its events as they come.
 export async function openStream(account: TestAccount, query = "") {
   const controller = new AbortController();
 
@@ -390,7 +358,6 @@ export async function openStream(account: TestAccount, query = "") {
   const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
   let buffered = "";
 
-  // The next event's data, parsed; heartbeats carry none.
   async function next(): Promise<StreamedEvent> {
     while (!buffered.includes("\n\n")) {
       const chunk = await reader?.read();
@@ -424,7 +391,6 @@ export async function openStream(account: TestAccount, query = "") {
   };
 }
 
-// Opens the account's event stream as a client that connected, and reads its events as they come.
 export async function listen(account: TestAccount, client = "test client") {
   const connectionId = await connectClient(account, client);
 

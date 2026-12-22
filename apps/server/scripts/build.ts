@@ -2,8 +2,6 @@ import { cp, rm } from "node:fs/promises";
 
 import manifest from "../package.json";
 
-// dist is the package npm publishes: one bundle Bun runs, with the migrations beside it and a
-// manifest that names no workspace packages, since the bundle holds them.
 const root = new URL("..", import.meta.url).pathname;
 
 const dist = `${root}dist`;
@@ -27,7 +25,6 @@ if (!built.success) {
 
 await cp(`${root}migrations`, `${dist}/migrations`, { recursive: true });
 
-// npm shows the package the repository's README, as GitHub does.
 await cp(`${root}../../README.md`, `${dist}/README.md`);
 
 await cp(`${root}../../LICENSE`, `${dist}/LICENSE`);
@@ -43,7 +40,7 @@ const published = {
   bin: { "artil-connect": "bin/main.js" },
   files: ["bin", "migrations"],
   engines: { bun: ">=1.3.14" },
-  // Provenance comes back once the repository is public; npm signs only public sources.
+  // npm signs provenance only for public repositories.
   publishConfig: { access: "public" },
 };
 

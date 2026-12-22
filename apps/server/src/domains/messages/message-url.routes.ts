@@ -8,7 +8,6 @@ import type { AuthEnv } from "../tokens/schema";
 import { draftSchema, toMessage } from "./schema";
 import type { MessagesService } from "./service";
 
-// A message posted to a Message URL, which itself names whom the message goes to and on what.
 const { readDraft, draftForm } = createDraftReader(
   draftSchema.pick({ text: true, thread: true, attachments: true }),
 );
@@ -19,8 +18,6 @@ type CreateMessageUrlRoutesOptions = {
   auth: MiddlewareHandler<AuthEnv>;
 };
 
-// Accounts' Message URLs, at /a/<id>: what one posts goes to that account on the Message URL, from
-// the account whose token posts it, as POST /api/agents/<id>/messages sends it.
 export function createMessageUrlRoutes({
   messages,
   fileLinks,

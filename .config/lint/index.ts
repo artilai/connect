@@ -297,7 +297,6 @@ const noInlineParamTypesRule = defineRule({
   },
 });
 
-// The workspaces from the bottom layer up; a workspace imports only from layers below its own.
 const layers = [
   ["errors", "utils"],
   ["channels"],
@@ -305,7 +304,6 @@ const layers = [
   ["server"],
 ];
 
-// A workspace's layer, or -1 for one without a layer.
 function workspaceLayer(workspace: string) {
   return layers.findIndex((names) => names.includes(workspace));
 }
@@ -357,7 +355,6 @@ const layeredImportsRule = defineRule({
   },
 });
 
-// Where a file of the server sits: app, platform, a domain, or none of them, like main.ts.
 function serverPlace(path: string) {
   const inside = /\/apps\/server\/src\/(.+)$/v.exec(path)?.[1];
 
@@ -413,7 +410,6 @@ const serverArchitectureRule = defineRule({
     function check(node: ESTree.Node, source: string) {
       const from = serverPlace(context.filename);
 
-      // Tests build the whole server through app/testing.ts, from any layer.
       if (!from || from.file.endsWith(".test.ts")) return;
 
       const name = baseName(from.file);

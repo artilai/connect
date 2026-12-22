@@ -22,8 +22,6 @@ export type InboundMessage = {
   text: string;
   files: InboundFile[];
   replyTo?: string;
-  // The provider's thread the message is in, which every message in it names alike, like a Slack
-  // thread.
   thread?: string;
 };
 
@@ -34,19 +32,15 @@ export type OutboundMessage = {
   text: string;
   files: OutboundFile[];
   replyTo?: string;
-  // The thread of the message this one answers, which the answer goes in.
   thread?: string;
 };
 
-// What the provider took: the message's id, and the thread it went in, on a provider with threads.
 export type SentMessage = { id: string; thread?: string };
 
 export type ChannelEvent = { type: "message.received"; message: InboundMessage };
 
 export type ChannelLabels = { address: string; contact: string; token?: string };
 
-// A part of the token connecting an address takes: what to call it, and how to get it, which a
-// terminal shows before it asks for it.
 export type TokenPart = { label: string; guide?: string };
 
 export type ChannelLimits = { recipients: number; text: number; files: number; fileSize?: number };
@@ -67,8 +61,7 @@ export type HandleWebhookOptions = {
   receive: ReceiveEvents;
 };
 
-// Values the server keeps for a channel, like a forum's topics. Reads and writes are synchronous, so
-// nothing changes a value between a read and a write with no await between them.
+// Reads and writes are synchronous, so nothing changes a value between the two without an await.
 export type ChannelState = {
   read: (key: string) => string | null;
   write: (key: string, value: string) => void;
@@ -78,8 +71,6 @@ export type SendOptions = {
   message: OutboundMessage;
   token: string | null;
   state: ChannelState;
-  // The address on the channel of one of the server's accounts, by the account's name or id, like
-  // an account a message mentions.
   findAddress: (account: string) => string | null;
   deliver: (message: InboundMessage) => Promise<void>;
 };
@@ -95,14 +86,10 @@ export abstract class Channel {
 
   readonly subjects: boolean = false;
 
-  // A shared channel, like a forum, hands each message back to be kept once for every account.
   readonly shared: boolean = false;
 
   connect?(token: string): Promise<string>;
 
-  // The parts of the token connecting an address for the account takes, like a bot token and an
-  // app-level token, which a terminal asks for one by one and gives connect with a space between.
-  // Without them, a terminal asks for the token whole, by labels.token.
   tokenParts?(account: string): TokenPart[];
 
   async disconnect(_token: string): Promise<void> {}

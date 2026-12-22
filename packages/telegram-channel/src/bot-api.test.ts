@@ -11,14 +11,12 @@ const token = "123456:ABC-def_ghi";
 
 type Answer = { status?: number; body: unknown };
 
-// The bot's own token, which Artil keeps with its address.
 async function findToken(bot: string) {
   return bot === "AcmeSupportBot" ? token : null;
 }
 
 const photoBytes = new Uint8Array([0xff, 0xd8, 0xff]);
 
-// Form data shows each file by its name, type and text.
 async function readBody(body: RequestInit["body"]) {
   if (!(body instanceof FormData)) return new Response(body).json();
 
@@ -68,8 +66,6 @@ function setup({ answers = {} }: SetupOptions = {}) {
     },
   });
 
-  // Reads updates the way the channel does, with the server's secret and the tokens of the bots
-  // Artil holds.
   const telegram = {
     ...botApi,
     verifyEvents: (request: Request) => botApi.verifyEvents({ request, webhookSecret, findToken }),
@@ -135,7 +131,6 @@ test("checks a bot's token and finds its username", async () => {
 
 type StartOptions = { telegram: ReturnType<typeof setup>["telegram"] };
 
-// Starts the bot the way the server does once it connects, on a server Telegram can reach.
 function start({ telegram }: StartOptions) {
   return telegram.start({
     token,
@@ -659,13 +654,10 @@ const offsetSchema = z.object({ offset: z.number() });
 
 type ReceiveOptions = {
   answers: Record<string, Answer>;
-  // Stops once Telegram answered this many requests for updates.
   polls: number;
-  // Fails taking the batch this many times before taking it.
   refusals?: number;
 };
 
-// Asks Telegram for updates, as many times as the test says.
 async function receive({ answers, polls, refusals = 0 }: ReceiveOptions) {
   const { telegram, requests } = setup({ answers: { getMe: botAnswer, ...answers } });
 

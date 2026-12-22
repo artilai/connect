@@ -23,7 +23,6 @@ const methodNotAllowed = {
 
 type CreateMcpServerOptions = { services: Services; actor: Actor; log: (line: string) => void };
 
-// The MCP server for one signed-in account, with the tools of each domain that has some.
 function createMcpServer({ services, actor, log }: CreateMcpServerOptions) {
   const server = new McpServer({ name: "artil-connect", version: "1.0.0" }, { instructions });
   const runTool = createToolRunner(log);
@@ -48,7 +47,6 @@ export function createMcpRoutes({ services, auth, hosts, log }: CreateMcpRoutesO
     .use(async (c, next) => {
       await next();
 
-      // An MCP client without a token learns here where to sign in.
       if (c.res.status === 401) {
         const { resourceMetadata } = buildOAuthUrls(hosts.requestOrigin(c.req.raw));
 

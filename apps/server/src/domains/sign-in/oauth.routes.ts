@@ -61,7 +61,6 @@ const validateRegistration = zValidator("json", registrationSchema, (result, c) 
     : c.json(oauthError("invalid_client_metadata", issue?.message ?? "Invalid client"), 400);
 });
 
-// Where the server signs MCP clients in, at the address the client reached it at.
 export function buildOAuthUrls(origin: string) {
   return {
     issuer: origin,
@@ -72,8 +71,6 @@ export function buildOAuthUrls(origin: string) {
 
 type CreateOAuthRoutesOptions = { signIns: SignInsService; hosts: Hosts };
 
-// MCP clients sign in with OAuth: they register themselves, send the person to the sign-in page,
-// and trade the code it gives them for a token of the account the person picked.
 export function createOAuthRoutes({ signIns, hosts }: CreateOAuthRoutesOptions) {
   function requestUrls(c: Context) {
     return buildOAuthUrls(hosts.requestOrigin(c.req.raw));
@@ -187,7 +184,7 @@ export function createOAuthMetadataRoutes({ hosts }: CreateOAuthMetadataRoutesOp
     });
   }
 
-  // Clients look for these documents at different paths, so each is served at all of them.
+  // Clients look for these documents at different paths.
   return new Hono()
     .use(cors())
     .get("/oauth-protected-resource/mcp", protectedResource)

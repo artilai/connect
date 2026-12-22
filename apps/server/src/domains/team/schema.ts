@@ -3,8 +3,6 @@ import { z } from "zod";
 import { accountAvatar, avatarSchema } from "../accounts/schema";
 import { channelKindSchema } from "../channels/schema";
 
-// Accounts are the whole team of a server, which has no members; the kind and email stay so
-// clients written for Artil Cloud read a sender the same way.
 const teammateSchema = z
   .object({
     id: z.string().describe("The agent's id"),
@@ -23,7 +21,6 @@ export function toTeammate({ id, name }: Account): Teammate {
   return { id, kind: "agent", name, email: null, phone: null };
 }
 
-// An account of the server with the addresses that reach it, and whether a client listens to it.
 export type TeamMember = {
   account: Account;
   addresses: { channel: string; value: string }[];

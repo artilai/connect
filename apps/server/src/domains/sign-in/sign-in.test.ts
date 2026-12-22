@@ -12,7 +12,6 @@ const state = "s".repeat(32);
 
 type AskOptions = { server: TestServer; challenge: string };
 
-// What the CLI does first: it asks for a sign-in and opens the page the server names.
 async function askToSignIn({ server, challenge }: AskOptions) {
   const response = await server.call("/api/cli/requests", {
     method: "POST",
@@ -95,7 +94,6 @@ test("signs the CLI in as the account picked on the sign-in page", async () => {
 
 type SignInCliOptions = { server: TestServer; accountId: string };
 
-// Signs the CLI on this machine in as the account, the way artil auth login does.
 async function signInCli({ server, accountId }: SignInCliOptions) {
   const { verifier, challenge } = pkce();
   const id = await askToSignIn({ server, challenge });

@@ -12,7 +12,6 @@ function isLoopback(url: URL) {
   return url.protocol === "http:" && loopbackHosts.includes(url.hostname);
 }
 
-// A client may only send codes over TLS, to its own machine or to an app's own URL scheme.
 function isRedirectUri(value: string) {
   if (!URL.canParse(value)) return false;
 
@@ -37,7 +36,6 @@ type Registration = z.output<typeof registrationSchema>;
 
 export type OAuthClient = { id: string; name: string; redirectUris: string[] };
 
-// Anyone may register, so the client id carries the client's details rather than pointing at a stored row.
 export function registeredClientId({ client_name, redirect_uris }: Registration) {
   return Buffer.from(JSON.stringify({ client_name, redirect_uris })).toString("base64url");
 }
@@ -65,7 +63,8 @@ export function readClient(clientId: string): OAuthClient {
   return { id: clientId, name, redirectUris };
 }
 
-// Native clients listen on any free port of a loopback address, so the port is left out of the match.
+// Native clients listen on any free port of a loopback address, so the port is left out of the
+// match.
 function comparable(uri: string) {
   const url = new URL(uri);
 

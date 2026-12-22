@@ -4,7 +4,6 @@ import { z } from "zod";
 
 export type CommandResult = { code: number; stdout: string; stderr: string };
 
-// Runs the Tailscale CLI with these arguments; the person sees what an interactive one prints.
 export type RunTailscale = (args: string[]) => Promise<CommandResult>;
 
 const statusSchema = z.object({
@@ -12,14 +11,13 @@ const statusSchema = z.object({
   Self: z.object({ DNSName: z.string() }).optional(),
 });
 
-// Funnel takes public traffic on 443 and hands it to the server's local port.
+// Funnel takes public traffic on port 443.
 const funnelPort = "443";
 
 class TailscaleError extends Error {
   override name = "TailscaleError";
 }
 
-// What a failed command said, for the error that tells of it.
 function describeFailure({ code, stdout, stderr }: CommandResult) {
   return stderr.trim() || stdout.trim() || `exit ${code}`;
 }
@@ -35,8 +33,7 @@ function parseStatus(stdout: string) {
 type CreateTailscaleOptions = { run: RunTailscale };
 
 export function createTailscale({ run }: CreateTailscaleOptions) {
-  // The machine's name in the tailnet, which Funnel serves the server at. Tailscale may warn on
-  // stderr, as when the CLI and the app differ in version, so only stdout holds the status.
+  // Tailscale may warn on stderr, so only stdout holds the status.
   async function findHostName() {
     const result = await run(["status", "--json"]);
     const status = result.code === 0 ? parseStatus(result.stdout) : undefined;
@@ -58,8 +55,6 @@ export function createTailscale({ run }: CreateTailscaleOptions) {
       return `https://${await findHostName()}`;
     },
 
-    // Opens the server to the internet at the machine's Tailscale name, and returns that address.
-    // Funnel then serves only this server on port 443.
     async open(port: number) {
       const publicUrl = `https://${await findHostName()}`;
 
@@ -89,7 +84,6 @@ export type Tailscale = ReturnType<typeof createTailscale>;
 
 const macApp = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
 
-// The Tailscale CLI on the PATH, or inside the macOS app.
 export function findTailscale(platform: string) {
   return (
     Bun.which("tailscale") ?? (platform === "darwin" && existsSync(macApp) ? macApp : undefined)
