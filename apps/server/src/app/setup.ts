@@ -14,7 +14,7 @@ import {
 } from "@clack/prompts";
 
 import type { Channel } from "@artil/channels/contract";
-import { messageOf } from "@artil/errors";
+import { errorMessage } from "@artil/errors";
 import { shellQuoted } from "@artil/utils/shell";
 
 import { createAccessCommands } from "../domains/access/commands";
@@ -77,7 +77,7 @@ async function createAccounts(context: CommandContext) {
 
       log.success(`Created ${account.name}`);
     } catch (cause) {
-      log.warn(messageOf(cause, `Could not create ${name}`));
+      log.warn(errorMessage(cause, `Could not create ${name}`));
     }
   }
 }
@@ -136,7 +136,7 @@ async function setUpChannel({ context, channel, readSecret }: SetUpChannelOption
       progressSpinner.stop(`${address.value} now reaches ${account.name} on ${channel.name}`);
       connected = true;
     } catch (cause) {
-      progressSpinner.error(messageOf(cause, `Could not connect ${channel.name}`));
+      progressSpinner.error(errorMessage(cause, `Could not connect ${channel.name}`));
 
       continue;
     }
@@ -161,7 +161,7 @@ async function setUpChannel({ context, channel, readSecret }: SetUpChannelOption
           .get("account allow")
           ?.run({ account: account.name, who: sender, channel: channel.kind });
       } catch (cause) {
-        log.warn(messageOf(cause, `Could not add ${sender}`));
+        log.warn(errorMessage(cause, `Could not add ${sender}`));
       }
     } else {
       // The list keeps out whoever writes, and in a terminal account allow offers them to let in.
@@ -243,7 +243,7 @@ async function setUpFiles(config: Config): Promise<S3Settings | null> {
     return settings;
   } catch (cause) {
     progressSpinner.error(
-      `The bucket did not take a file: ${messageOf(cause, String(cause))}. Files stay off.`,
+      `The bucket did not take a file: ${errorMessage(cause, String(cause))}. Files stay off.`,
     );
 
     return null;
@@ -282,7 +282,7 @@ async function setUpMode({ config, tailscale }: SetUpModeOptions) {
   try {
     log.info(`The server will be at ${await tailscale.publicUrl()}`);
   } catch (cause) {
-    log.warn(`${messageOf(cause, String(cause))}. The server stays local.`);
+    log.warn(`${errorMessage(cause, String(cause))}. The server stays local.`);
 
     return { public: false, password: config.password };
   }
@@ -330,7 +330,7 @@ async function installArtilCli(artil: ArtilCli) {
     await artil.install();
     progressSpinner.stop("The artil CLI is installed");
   } catch (cause) {
-    progressSpinner.error(messageOf(cause, "Could not install the artil CLI"));
+    progressSpinner.error(errorMessage(cause, "Could not install the artil CLI"));
     log.info("Install it with: bun add -g artil-ai");
   }
 }

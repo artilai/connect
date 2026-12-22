@@ -56,7 +56,7 @@ export type TelegramUpdates = {
 type TelegramWebhook = {
   request: Request;
   webhookSecret: string;
-  tokenOf: (bot: string) => Promise<string | null>;
+  findToken: (bot: string) => Promise<string | null>;
 };
 
 export type TelegramProvider = {

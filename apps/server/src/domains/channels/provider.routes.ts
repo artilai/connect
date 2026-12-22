@@ -28,8 +28,8 @@ export function createProviderRoutes({
     }
 
     return channel.handleWebhook(c.req.raw, {
-      webhookSecret: channels.webhookSecretOf(kind),
-      tokenOf: async (value) => addresses.findByValue({ channel: kind, value })?.token ?? null,
+      webhookSecret: channels.webhookSecret(kind),
+      findToken: async (value) => addresses.findByValue({ channel: kind, value })?.token ?? null,
       receive: (events) => receiveEvents({ receive, channel: kind, events }),
     });
   });

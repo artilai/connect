@@ -22,7 +22,7 @@ type WriteSendersOptions = ChannelOptions & { tx: Transaction; senders: string[]
 // to the lists meanwhile waits for it rather than is undone by it.
 const immediate = { behavior: "immediate" } as const;
 
-function ofList({ accountId, channel }: ChannelOptions) {
+function onList({ accountId, channel }: ChannelOptions) {
   return and(eq(access.accountId, accountId), eq(access.channel, channel));
 }
 
@@ -35,7 +35,7 @@ function writeSenders({ tx, accountId, channel, senders }: WriteSendersOptions) 
 }
 
 function readSenders(tx: Transaction, options: ChannelOptions) {
-  const row = tx.select({ senders: access.senders }).from(access).where(ofList(options)).get();
+  const row = tx.select({ senders: access.senders }).from(access).where(onList(options)).get();
 
   return row?.senders ?? defaultAccess.senders;
 }
@@ -46,7 +46,7 @@ export function createAccessRepository(db: Database) {
       db
         .select({ admit: access.admit, senders: access.senders })
         .from(access)
-        .where(ofList(options))
+        .where(onList(options))
         .get() ?? defaultAccess,
 
     // Anyone, the team beside the list, or only the list wakes the agent; the list stays as it is,

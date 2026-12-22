@@ -1,5 +1,5 @@
 import type { Channel, InboundMessage, OutboundMessage } from "@artil/channels/contract";
-import { AppError, messageOf } from "@artil/errors";
+import { AppError, errorMessage } from "@artil/errors";
 import { shellQuoted } from "@artil/utils/shell";
 
 import { missingChannel, onlyInCloud } from "../../platform/cloud";
@@ -122,7 +122,7 @@ function notTaken({ channel, cause }: NotTakenOptions) {
 
   return new AppError({
     code: "unavailable",
-    message: `${channel.name} did not take the message: ${messageOf(cause, "the provider gave no reason")}`,
+    message: `${channel.name} did not take the message: ${errorMessage(cause, "the provider gave no reason")}`,
     cause,
   });
 }
@@ -137,14 +137,17 @@ export function createMessagesService({
   channels,
   log,
 }: CreateMessagesServiceOptions) {
-  type ToNamesOptions = {
+  type FindRecipientNamesOptions = {
     message: Pick<MessageRow, "channel" | "to">;
     accountNames: ReadonlyMap<string, string>;
   };
 
   // The names of the server's accounts among the recipients. On a channel that connects no address,
   // like the forum, an account's address is its id, which stays its own.
-  function toNamesOf({ message: { channel, to }, accountNames }: ToNamesOptions) {
+  function findRecipientNames({
+    message: { channel, to },
+    accountNames,
+  }: FindRecipientNamesOptions) {
     const kept = channels.find(channel);
 
     if (!kept || kept.connect) return {};
@@ -172,7 +175,7 @@ export function createMessagesService({
         ...message
       }) => ({
         ...message,
-        toNames: toNamesOf({ message, accountNames }),
+        toNames: findRecipientNames({ message, accountNames }),
         attachments: attachmentsByMessage.get(message.id) ?? [],
       }),
     );
@@ -238,7 +241,7 @@ export function createMessagesService({
       await (receipt === "read" ? channel.markRead?.(options) : channel.markAnswered?.(options));
     } catch (cause) {
       log(
-        `${channel.name} did not show ${message.counterpart} that the agent ${receipt} their message: ${messageOf(cause, String(cause))}`,
+        `${channel.name} did not show ${message.counterpart} that the agent ${receipt} their message: ${errorMessage(cause, String(cause))}`,
       );
     }
   }
@@ -299,8 +302,8 @@ export function createMessagesService({
       const { id: externalId, thread: externalThread } = await channel.send({
         message,
         token: address.token,
-        state: channels.stateOf(channel.kind),
-        addressOf: addressOn(channel.kind),
+        state: channels.openState(channel.kind),
+        findAddress: addressOn(channel.kind),
         // A channel without a provider, like the Message URL, hands the message back to reach the
         // server's own accounts.
         deliver: (delivered) =>
@@ -309,7 +312,7 @@ export function createMessagesService({
 
       messagesRepository.markSent({ id, externalId, externalThread });
     } catch (cause) {
-      messagesRepository.markFailed(id, messageOf(cause, "the provider gave no reason"));
+      messagesRepository.markFailed(id, errorMessage(cause, "the provider gave no reason"));
 
       throw notTaken({ channel, cause });
     }
@@ -372,8 +375,8 @@ export function createMessagesService({
       await channel.send({
         message,
         token: address.token,
-        state: channels.stateOf(channel.kind),
-        addressOf: addressOn(channel.kind),
+        state: channels.openState(channel.kind),
+        findAddress: addressOn(channel.kind),
         deliver: async (delivered) => {
           keptId = await keepShared({
             channel: channel.kind,

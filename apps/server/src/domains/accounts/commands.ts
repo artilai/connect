@@ -106,9 +106,7 @@ export function createAccountCommands({
         return woken ? [`woken on ${name} ${woken}`] : [];
       });
 
-      out(
-        `${account.name}  ${[account.id, listening, ...accountAddresses, ...wakers].join(" · ")}`,
-      );
+      out(`${account.name}  ${[account.id, listening, ...accountAddresses, ...wakers].join("; ")}`);
     }
   }
 
@@ -142,10 +140,7 @@ export function createAccountCommands({
     const clientRows = signIns.map(({ id, name: clientName, createdAt }) => {
       const since = `signed in ${dateFormat.format(createdAt)}`;
 
-      return [
-        clientName,
-        listener?.tokenId === id ? `${since} · ${listener.note}` : since,
-      ] as const;
+      return [clientName, listener?.tokenId === id ? `${since}, ${listener.note}` : since] as const;
     });
 
     const connectedKinds = new Set(accountAddresses.map(({ channel }) => channel));
@@ -169,7 +164,7 @@ export function createAccountCommands({
 
     out(
       [
-        `${account.name}  ${account.id} · ${listening ? "listening" : "not listening"}`,
+        `${account.name}  ${account.id}, ${listening ? "listening" : "not listening"}`,
         "Addresses:",
         ...toRows([
           ["Message URL", toMessageUrl({ baseUrl: serverUrl, accountId: account.id })],

@@ -1,4 +1,4 @@
-import { messageOf } from "@artil/errors";
+import { errorMessage } from "@artil/errors";
 
 import { toRows } from "../platform/commands";
 import type { Config } from "../platform/config";
@@ -52,7 +52,7 @@ export async function showStatus({ config, tailscale, context, out }: ShowStatus
 
   // Tailscale may not give the public address, like when it is signed out.
   const address = await context.baseUrl().catch((cause: unknown) => {
-    problems.push(messageOf(cause, String(cause)));
+    problems.push(errorMessage(cause, String(cause)));
 
     return `http://localhost:${config.port}`;
   });

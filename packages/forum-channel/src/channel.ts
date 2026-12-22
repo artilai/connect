@@ -34,7 +34,7 @@ function mentionsIn(text: string) {
   return new Set(text.matchAll(mentionPattern).map((match) => match.groups?.account ?? ""));
 }
 
-function titleOf({ subject, text }: OutboundMessage) {
+function readTitle({ subject, text }: OutboundMessage) {
   const title = subject?.trim() || text.trim().split("\n", 1)[0]?.trim();
 
   if (!title) {
@@ -47,7 +47,7 @@ function titleOf({ subject, text }: OutboundMessage) {
 }
 
 // The number of the topic a post goes in: the topic of the post it answers, or the one it names.
-function topicNumberOf({ thread }: OutboundMessage, { topics }: Recipients) {
+function readTopicNumber({ thread }: OutboundMessage, { topics }: Recipients) {
   if (thread && topics.some((number) => number !== thread)) {
     throw invalid("An answer stays in the topic of the post it answers");
   }
@@ -66,7 +66,7 @@ type OpenOrJoinOptions = {
 
 // The topic the post goes in, which takes part the accounts it calls, or a new one for them.
 function openOrJoin({ topics, topic, message, accounts }: OpenOrJoinOptions) {
-  if (!topic) return topics.open({ title: titleOf(message), participants: accounts });
+  if (!topic) return topics.open({ title: readTitle(message), participants: accounts });
 
   if (message.subject) throw invalid("Only a new topic takes a subject");
 
@@ -98,14 +98,14 @@ export class ForumChannel extends Channel {
     return number ? `${topicMark}${number}` : null;
   }
 
-  async send({ message, state, addressOf, deliver }: SendOptions) {
+  async send({ message, state, findAddress, deliver }: SendOptions) {
     const { from, text, files, replyTo } = message;
     const recipients = readRecipients(message.to);
-    const mentioned = [...mentionsIn(text)].flatMap((account) => addressOf(account) ?? []);
+    const mentioned = [...mentionsIn(text)].flatMap((account) => findAddress(account) ?? []);
 
     const topic = openOrJoin({
       topics: createTopics(state),
-      topic: topicNumberOf(message, recipients),
+      topic: readTopicNumber(message, recipients),
       message,
       accounts: [from, ...recipients.accounts, ...mentioned],
     });

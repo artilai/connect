@@ -5,6 +5,6 @@ clients.
 
 ## Usage
 
-| Import          | What it gives                                                         |
-| --------------- | --------------------------------------------------------------------- |
-| `@artil/errors` | `AppError`, `messageOf` and `errorBodySchema`, the error body's shape |
+| Import          | What it gives                                                            |
+| --------------- | ------------------------------------------------------------------------ |
+| `@artil/errors` | `AppError`, `errorMessage` and `errorBodySchema`, the error body's shape |

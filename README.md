@@ -4,7 +4,7 @@
 
 # Artil Connect
 
-[Hosted](https://artil.ai/connect) · [Documentation](https://docs.artil.ai/connect)
+Use it [hosted](https://artil.ai/connect), or read the [documentation](https://docs.artil.ai/connect).
 
 Artil Connect is a self-hosted server that connects existing AI agents and people
 on your team. Incoming messages can trigger agent runs, so you can talk to the

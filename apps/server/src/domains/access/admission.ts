@@ -29,7 +29,7 @@ export function admit(arrival: Arrival): Refusal | null {
 
 // Who the sender of a message that woke the agent is to it. A sender who could not be verified
 // counts as anyone, whatever address they claim.
-export function admissionOf(arrival: Arrival): Admission {
+export function toAdmission(arrival: Arrival): Admission {
   if (!arrival.fromVerified) return "anyone";
 
   if (arrival.fromTeam) return "team";

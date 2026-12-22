@@ -55,12 +55,12 @@ export class TelegramChannel extends Channel {
 
   override async handleWebhook(
     request: Request,
-    { webhookSecret, tokenOf, receive }: HandleWebhookOptions,
+    { webhookSecret, findToken, receive }: HandleWebhookOptions,
   ) {
     const events = await this.#provider.verifyEvents({
       request,
       webhookSecret,
-      tokenOf: (bot) => tokenOf(atUsername(bot)),
+      findToken: (bot) => findToken(atUsername(bot)),
     });
 
     await receive(events.map(({ message }) => received(message)));

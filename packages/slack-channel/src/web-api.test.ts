@@ -433,7 +433,7 @@ test("goes without the names and the thread Slack does not give", async () => {
   ]);
 });
 
-function fileOf(name: string, size: number): File {
+function buildFile(name: string, size: number): File {
   return {
     id: `F0${name}`,
     name,
@@ -451,9 +451,9 @@ test("downloads a message's files with the bot token, and describes the ones it 
         subtype: "file_share",
         text: "The notes",
         files: [
-          fileOf("notes.pdf", 4),
-          fileOf("video.pdf", 90_000_000),
-          fileOf("private.pdf", 4),
+          buildFile("notes.pdf", 4),
+          buildFile("video.pdf", 90_000_000),
+          buildFile("private.pdf", 4),
           { id: "F0hidden", name: "old.pdf", mimetype: "application/pdf", size: 4 },
         ],
       },
