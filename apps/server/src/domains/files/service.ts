@@ -1,5 +1,5 @@
 import type { InboundFile } from "@artil/channels/contract";
-import { AppError, messageOf } from "@artil/errors";
+import { AppError, errorMessage } from "@artil/errors";
 
 import {
   decryptContent,
@@ -64,7 +64,7 @@ export function createFilesService({ filesRepository, store, log }: CreateFilesS
 
       return true;
     } catch (cause) {
-      log(`Could not put a file in the bucket: ${messageOf(cause, String(cause))}`);
+      log(`Could not put a file in the bucket: ${errorMessage(cause, String(cause))}`);
 
       return false;
     }
@@ -79,7 +79,7 @@ export function createFilesService({ filesRepository, store, log }: CreateFilesS
 
         filesRepository.remove(file.id);
       } catch (cause) {
-        log(`Could not remove a file from the bucket: ${messageOf(cause, String(cause))}`);
+        log(`Could not remove a file from the bucket: ${errorMessage(cause, String(cause))}`);
       }
     }
   }

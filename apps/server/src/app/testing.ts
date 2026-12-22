@@ -327,8 +327,8 @@ export async function createTestServer({
   async function deliverQueued() {
     const receivers = createReceivers({
       channel: testChannel,
-      webhookUrl: services.channels.webhookUrlOf("test"),
-      webhookSecret: services.channels.webhookSecretOf("test"),
+      webhookUrl: services.channels.webhookUrl("test"),
+      webhookSecret: services.channels.webhookSecret("test"),
       addresses: services.addresses,
       receive: services.messages.receive,
       log: () => {},

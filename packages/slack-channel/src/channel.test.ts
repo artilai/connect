@@ -223,7 +223,7 @@ test("sends to one person or channel with the bot token, in the thread of what i
       message: outbound,
       token,
       state: createMemoryState(),
-      addressOf: () => null,
+      findAddress: () => null,
       deliver,
     }),
   ).toEqual({

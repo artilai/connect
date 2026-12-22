@@ -42,7 +42,7 @@ export function registeredClientId({ client_name, redirect_uris }: Registration)
   return Buffer.from(JSON.stringify({ client_name, redirect_uris })).toString("base64url");
 }
 
-function registrationOf(clientId: string) {
+function parseRegistration(clientId: string) {
   try {
     return registrationSchema.safeParse(JSON.parse(Buffer.from(clientId, "base64url").toString()));
   } catch {
@@ -51,7 +51,7 @@ function registrationOf(clientId: string) {
 }
 
 export function readClient(clientId: string): OAuthClient {
-  const registration = registrationOf(clientId);
+  const registration = parseRegistration(clientId);
 
   if (!registration?.success) {
     throw new AppError({

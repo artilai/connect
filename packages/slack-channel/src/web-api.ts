@@ -281,10 +281,10 @@ export function createWebApi({
     return username;
   }
 
-  type PersonOfOptions = { token: string; user: string };
+  type FindPersonOptions = { token: string; user: string };
 
   // Who a person is, by their member id; only that when Slack does not tell more.
-  async function personOf({ token, user }: PersonOfOptions): Promise<SlackPerson> {
+  async function findPerson({ token, user }: FindPersonOptions): Promise<SlackPerson> {
     const found = await call({
       token,
       method: "users.info",
@@ -300,10 +300,10 @@ export function createWebApi({
     };
   }
 
-  type GroupOfOptions = { token: string; channel: string };
+  type FindGroupOptions = { token: string; channel: string };
 
   // A channel by its id and its name, when Slack tells it.
-  async function groupOf({ token, channel }: GroupOfOptions) {
+  async function findGroup({ token, channel }: FindGroupOptions) {
     const found = await call({
       token,
       method: "conversations.info",
@@ -340,10 +340,10 @@ export function createWebApi({
     }
   }
 
-  type FilesOfOptions = { token: string; files: File[] };
+  type DownloadFilesOptions = { token: string; files: File[] };
 
   // A message's files with their bytes, while Slack hands them over.
-  function filesOf({ token, files }: FilesOfOptions) {
+  function downloadFiles({ token, files }: DownloadFilesOptions) {
     return Promise.all(
       files.map(async (file): Promise<InboundFile> => {
         const type = file.mimetype ?? "application/octet-stream";
@@ -356,7 +356,7 @@ export function createWebApi({
     );
   }
 
-  type QuotesOfOptions = {
+  type FindQuotesOptions = {
     token: string;
     botId: string;
     channel: string;
@@ -366,7 +366,7 @@ export function createWebApi({
 
   // What was said in a thread before a mention, since the bot last wrote there, which the bot does
   // not hear otherwise; none when Slack does not hand the thread over.
-  async function quotesOf({ token, botId, channel, thread, ts }: QuotesOfOptions) {
+  async function findQuotes({ token, botId, channel, thread, ts }: FindQuotesOptions) {
     const replies = pages({
       token,
       method: "conversations.replies",
@@ -384,7 +384,7 @@ export function createWebApi({
         .filter(({ text }) => text)
         .slice(-maxQuotes)
         .map(async ({ user, bot_profile: app, text }): Promise<Quote> => ({
-          fromName: user ? (await personOf({ token, user })).name : (app?.name ?? null),
+          fromName: user ? (await findPerson({ token, user })).name : (app?.name ?? null),
           text: unescaped(text),
         })),
     );
@@ -412,24 +412,24 @@ export function createWebApi({
     const inChannelThread = !direct && threadTs && threadTs !== ts;
 
     const [sender, group, files, quotes] = await Promise.all([
-      personOf({ token, user }),
-      direct ? null : groupOf({ token, channel }),
-      filesOf({ token, files: event.files ?? [] }),
-      inChannelThread ? quotesOf({ token, botId: bot.id, channel, thread: threadTs, ts }) : [],
+      findPerson({ token, user }),
+      direct ? null : findGroup({ token, channel }),
+      downloadFiles({ token, files: event.files ?? [] }),
+      inChannelThread ? findQuotes({ token, botId: bot.id, channel, thread: threadTs, ts }) : [],
     ]);
 
     return [
       {
         type: "received",
         message: {
-          id: idOf({ conversation: channel, ts }),
+          id: formatId({ conversation: channel, ts }),
           botUsername: bot.username,
           group,
           sender,
           text: unescaped(event.text ?? ""),
           files,
           quotes,
-          thread: idOf({ conversation: channel, ts: threadTs ?? ts }),
+          thread: formatId({ conversation: channel, ts: threadTs ?? ts }),
         },
       },
     ];
@@ -579,11 +579,11 @@ export function createWebApi({
     return user.id;
   }
 
-  type ConversationOfOptions = { token: string; to: string };
+  type OpenConversationOptions = { token: string; to: string };
 
   // The conversation a recipient names: a channel by its id or #name, or a person's direct message,
   // by their member id or email, which Slack opens when it has to.
-  async function conversationOf({ token, to }: ConversationOfOptions) {
+  async function openConversation({ token, to }: OpenConversationOptions) {
     if (to.startsWith("#")) return channelNamed({ token, name: to });
 
     const person = isEmail(to) ? await memberByEmail({ token, email: to }) : to;
@@ -640,8 +640,8 @@ export function createWebApi({
 
   // The text goes as Markdown, which agents write, and the files after it.
   async function send({ token, to, text, files, replyTo, thread }: OutgoingSlack) {
-    const conversation = await conversationOf({ token, to });
-    const threadTs = threadOf({ conversation, replyTo, thread });
+    const conversation = await openConversation({ token, to });
+    const threadTs = findThread({ conversation, replyTo, thread });
 
     const { ts } = await call({
       token,
@@ -652,7 +652,10 @@ export function createWebApi({
 
     if (files.length > 0) await upload({ token, conversation, thread: threadTs, files });
 
-    return { id: idOf({ conversation, ts }), thread: idOf({ conversation, ts: threadTs ?? ts }) };
+    return {
+      id: formatId({ conversation, ts }),
+      thread: formatId({ conversation, ts: threadTs ?? ts }),
+    };
   }
 
   // Slack keeps a message's reactions by its conversation and timestamp.
@@ -676,12 +679,12 @@ export function createWebApi({
   return { connect, start, send, react };
 }
 
-type IdOfOptions = { conversation: string; ts: string };
+type FormatIdOptions = { conversation: string; ts: string };
 
 // A message's id in Artil, and a thread's by the message that starts it: the conversation, and the
 // timestamp Slack tells its messages apart by. Every message is in a thread: the one it answers in,
 // or else its own, which an answer to it starts.
-function idOf({ conversation, ts }: IdOfOptions) {
+function formatId({ conversation, ts }: FormatIdOptions) {
   return `${conversation}:${ts}`;
 }
 
@@ -692,12 +695,12 @@ function readId(id: string) {
   return conversation && ts ? { conversation, ts } : undefined;
 }
 
-type ThreadOfOptions = { conversation: string; replyTo: string | null; thread: string | null };
+type FindThreadOptions = { conversation: string; replyTo: string | null; thread: string | null };
 
 // The timestamp of the thread an answer goes in: the one the message it answers is in, when the
 // answer goes to its conversation. A direct message that starts its own thread is answered beside
 // it, as people answer one.
-function threadOf({ conversation, replyTo, thread }: ThreadOfOptions) {
+function findThread({ conversation, replyTo, thread }: FindThreadOptions) {
   const answered = thread ? readId(thread) : undefined;
 
   if (answered?.conversation !== conversation) return undefined;

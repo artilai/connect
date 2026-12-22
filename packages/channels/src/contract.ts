@@ -63,7 +63,7 @@ export type StartOptions = {
 
 export type HandleWebhookOptions = {
   webhookSecret: string;
-  tokenOf: (address: string) => Promise<string | null>;
+  findToken: (address: string) => Promise<string | null>;
   receive: ReceiveEvents;
 };
 
@@ -80,7 +80,7 @@ export type SendOptions = {
   state: ChannelState;
   // The address on the channel of one of the server's accounts, by the account's name or id, like
   // an account a message mentions.
-  addressOf: (account: string) => string | null;
+  findAddress: (account: string) => string | null;
   deliver: (message: InboundMessage) => Promise<void>;
 };
 

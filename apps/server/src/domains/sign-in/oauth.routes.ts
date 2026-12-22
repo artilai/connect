@@ -75,7 +75,7 @@ type CreateOAuthRoutesOptions = { signIns: SignInsService; hosts: Hosts };
 // MCP clients sign in with OAuth: they register themselves, send the person to the sign-in page,
 // and trade the code it gives them for a token of the account the person picked.
 export function createOAuthRoutes({ signIns, hosts }: CreateOAuthRoutesOptions) {
-  function urlsOf(c: Context) {
+  function requestUrls(c: Context) {
     return buildOAuthUrls(hosts.requestOrigin(c.req.raw));
   }
 
@@ -103,7 +103,7 @@ export function createOAuthRoutes({ signIns, hosts }: CreateOAuthRoutesOptions) 
     })
     .get("/authorize", validateQuery(authorizeSchema), (c) => {
       const query = c.req.valid("query");
-      const urls = urlsOf(c);
+      const urls = requestUrls(c);
 
       if ((query.resource ?? urls.resource) !== urls.resource) {
         throw new AppError({ code: "invalid_input", message: `resource must be ${urls.resource}` });
@@ -132,7 +132,7 @@ export function createOAuthRoutes({ signIns, hosts }: CreateOAuthRoutesOptions) 
     })
     .post("/token", validateTokenRequest, (c) => {
       const request = c.req.valid("form");
-      const { resource } = urlsOf(c);
+      const { resource } = requestUrls(c);
 
       if ((request.resource ?? resource) !== resource) {
         return c.json(oauthError("invalid_target", `resource must be ${resource}`), 400);

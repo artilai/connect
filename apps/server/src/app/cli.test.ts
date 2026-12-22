@@ -98,7 +98,7 @@ test("creates accounts, lists them and makes a token to sign one in with", async
     "artil auth login --base-url http://localhost:4747 --account Codex",
   );
 
-  expect(await cli(dataDir, "account", "list")).toMatch(/^Codex {2}\w{8} · not listening$/v);
+  expect(await cli(dataDir, "account", "list")).toMatch(/^Codex {2}\w{8}; not listening$/v);
   expect(await cli(dataDir, "account", "token", "codex", "macbook")).toMatch(
     /named macbook\.\n.*\n\n {2}artil auth login --base-url http:\/\/localhost:4747 --token artil_[\w\-]{43}$/v,
   );
@@ -559,6 +559,6 @@ test("shows an account's addresses, clients and who wakes it", async () => {
   await cli(dataDir, "account", "allow", "Codex", "@AdaLovelace", "--channel", "test");
 
   expect(await cli(dataDir, "account", "show", "codex")).toMatch(
-    /^Codex {2}(\w{8}) · not listening\nAddresses:\n {2}Message URL {2}http:\/\/localhost:4747\/a\/\1\n {2}Echo {9}echo:hi\n\nClients:\n {2}macbook {2}signed in \w{3} \d{1,2}, \d{4}\n\nWho wakes it:\n {2}Message URL {2}the server's accounts\n {2}Test {9}the server's accounts and @adalovelace\n {2}Echo {9}the server's accounts and ada$/v,
+    /^Codex {2}(\w{8}), not listening\nAddresses:\n {2}Message URL {2}http:\/\/localhost:4747\/a\/\1\n {2}Echo {9}echo:hi\n\nClients:\n {2}macbook {2}signed in \w{3} \d{1,2}, \d{4}\n\nWho wakes it:\n {2}Message URL {2}the server's accounts\n {2}Test {9}the server's accounts and @adalovelace\n {2}Echo {9}the server's accounts and ada$/v,
   );
 });

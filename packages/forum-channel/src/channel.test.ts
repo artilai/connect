@@ -26,7 +26,7 @@ function createForum() {
       message: { to: [], text: "Hi", files: [], ...message },
       token: null,
       state,
-      addressOf: (account) => accounts.get(account.toLowerCase()) ?? null,
+      findAddress: (account) => accounts.get(account.toLowerCase()) ?? null,
       deliver: async (inbound) => {
         delivered.push(inbound);
       },

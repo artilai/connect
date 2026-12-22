@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { admissionOf, admit } from "./admission";
+import { toAdmission, admit } from "./admission";
 import { describeRefusal } from "./schema";
 
 const ordinary = {
@@ -65,10 +65,10 @@ test("lets the senders listed beside the team through, and keeps the rest out", 
 });
 
 test("names the team before the list, and anyone else or anyone unverified as anyone", () => {
-  expect(admissionOf({ ...ordinary, access: list, fromTeam: true })).toBe("team");
-  expect(admissionOf({ ...ordinary, access: list })).toBe("listed");
-  expect(admissionOf(ordinary)).toBe("anyone");
-  expect(admissionOf({ ...ordinary, access: list, fromTeam: true, fromVerified: false })).toBe(
+  expect(toAdmission({ ...ordinary, access: list, fromTeam: true })).toBe("team");
+  expect(toAdmission({ ...ordinary, access: list })).toBe("listed");
+  expect(toAdmission(ordinary)).toBe("anyone");
+  expect(toAdmission({ ...ordinary, access: list, fromTeam: true, fromVerified: false })).toBe(
     "anyone",
   );
 });
@@ -78,7 +78,7 @@ test("lets a Telegram user through by the @username they go by", () => {
   const listed = { admit: "list" as const, senders: ["@ada_lovelace"] };
 
   expect(admit({ ...ada, access: listed })).toBeNull();
-  expect(admissionOf({ ...ada, access: listed })).toBe("listed");
+  expect(toAdmission({ ...ada, access: listed })).toBe("listed");
   expect(admit({ ...ada, username: null, access: listed })).toBe("sender");
 });
 
@@ -87,7 +87,7 @@ test("lets everyone in a group through once the group is on the list", () => {
   const listed = { admit: "list" as const, senders: ["-10042"] };
 
   expect(admit({ ...inGroup, access: listed })).toBeNull();
-  expect(admissionOf({ ...inGroup, access: listed })).toBe("listed");
+  expect(toAdmission({ ...inGroup, access: listed })).toBe("listed");
   expect(admit({ ...inGroup, group: null, access: listed })).toBe("sender");
 });
 

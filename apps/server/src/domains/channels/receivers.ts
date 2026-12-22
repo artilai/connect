@@ -1,5 +1,5 @@
 import type { Channel, ChannelEvent } from "@artil/channels/contract";
-import { messageOf } from "@artil/errors";
+import { errorMessage } from "@artil/errors";
 import { abortableSleep, minute, second } from "@artil/utils/time";
 
 import type { ConnectedAddress } from "../addresses/schema";
@@ -70,7 +70,7 @@ export function createReceivers({
       } catch (cause) {
         if (signal.aborted) return;
 
-        log(`${value} on ${channel.kind}: ${messageOf(cause, String(cause))}`);
+        log(`${value} on ${channel.kind}: ${errorMessage(cause, String(cause))}`);
 
         // A start that ran a while before it failed was well, so the waits begin again.
         if (Date.now() - startedAt > longestRetryDelay) retryDelay = firstRetryDelay;

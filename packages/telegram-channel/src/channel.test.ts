@@ -12,7 +12,7 @@ import type {
 } from "./provider";
 
 // Artil holds the bot at its @username, with its token.
-async function tokenOf(address: string) {
+async function findToken(address: string) {
   return address === "@acmesupportbot" ? "123456:ABC" : null;
 }
 
@@ -27,8 +27,8 @@ function setup(inbound: TelegramEvent[] = []) {
     disconnect: async (token) => {
       disconnected.push(token);
     },
-    verifyEvents: async ({ tokenOf: botTokenOf }) => {
-      tokens.push(await botTokenOf("AcmeSupportBot"));
+    verifyEvents: async ({ findToken: findBotToken }) => {
+      tokens.push(await findBotToken("AcmeSupportBot"));
 
       return inbound;
     },
@@ -56,7 +56,7 @@ async function takeWebhook(channel: Channel) {
 
   const response = await channel.handleWebhook(new Request("https://artil.test"), {
     webhookSecret: "secret",
-    tokenOf,
+    findToken,
     receive: async (events) => {
       received.push(...events);
     },
@@ -246,7 +246,7 @@ test("sends to one chat as the bot, answering by Telegram's id for the message",
     message: outbound,
     token: "123456:ABC",
     state: createMemoryState(),
-    addressOf: () => null,
+    findAddress: () => null,
     deliver,
   });
 
@@ -331,7 +331,7 @@ test("carries one chat, 4096 characters and up to 10 files of up to 50 MB each",
     message: { ...outbound, files: [photo] },
     token: "123456:ABC",
     state: createMemoryState(),
-    addressOf: () => null,
+    findAddress: () => null,
     deliver,
   });
 

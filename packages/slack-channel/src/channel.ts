@@ -136,7 +136,7 @@ function onlyConversation(to: string[]) {
 
 // A person goes by their email, a bot by its @username, and someone Slack tells neither of by their
 // member id.
-function addressOf({ id, email, botUsername }: SlackPerson) {
+function senderAddress({ id, email, botUsername }: SlackPerson) {
   if (email) return email.toLowerCase();
 
   return botUsername ? botAddress(botUsername) : id;
@@ -152,7 +152,7 @@ function received({ id, botUsername, group, sender, text, files, quotes, thread 
       id,
       to: [botAddress(botUsername)],
       from: {
-        address: addressOf(sender),
+        address: senderAddress(sender),
         name: sender.name,
         // Their member id, which a list may name in place of their email.
         username: sender.id,

@@ -395,10 +395,10 @@ export function createBotApi({
     return new Uint8Array(await response.arrayBuffer());
   }
 
-  type FilesOfOptions = { message: Message; token: string | null };
+  type DownloadFilesOptions = { message: Message; token: string | null };
 
   // A message's files with their bytes, while the bot is connected and Telegram hands them over.
-  function filesOf({ message, token }: FilesOfOptions) {
+  function downloadFiles({ message, token }: DownloadFilesOptions) {
     return Promise.all(
       describeFiles(message).map(async ({ fileId, ...file }): Promise<InboundFile> => {
         const content = token ? await download({ token, fileId }) : null;
@@ -421,7 +421,7 @@ export function createBotApi({
 
     if (!forBot) return [];
 
-    const files = await filesOf({ message, token });
+    const files = await downloadFiles({ message, token });
 
     return [{ type: "received", message: toInbound({ bot, message, from, inGroup, files }) }];
   }
@@ -480,7 +480,7 @@ export function createBotApi({
       await stopWebhook(token);
     },
 
-    verifyEvents: async ({ request, webhookSecret, tokenOf }) => {
+    verifyEvents: async ({ request, webhookSecret, findToken }) => {
       const bot = verify({ request, webhookSecret });
       const update = updateSchema.safeParse(await request.json().catch(() => null));
 
@@ -489,7 +489,7 @@ export function createBotApi({
       }
 
       const { message } = update.data;
-      const token = message && describeFiles(message).length > 0 ? await tokenOf(bot) : null;
+      const token = message && describeFiles(message).length > 0 ? await findToken(bot) : null;
 
       return read({ bot, message, token });
     },
@@ -501,7 +501,7 @@ export function createBotApi({
         throw isBotToBotDisabled(cause) ? new Error(botToBotDisabled) : cause;
       });
 
-      return { id: idOf(sent.chat.id, sent.message_id) };
+      return { id: formatId(sent.chat.id, sent.message_id) };
     },
 
     react,
@@ -516,7 +516,7 @@ function isBotToBotDisabled(cause: unknown) {
 }
 
 // A message's id in Artil: Telegram numbers a bot's messages in each chat on its own.
-function idOf(chat: number, messageId: number) {
+function formatId(chat: number, messageId: number) {
   return `${chat}:${messageId}`;
 }
 
@@ -581,29 +581,31 @@ function toInbound({ bot, message, from, inGroup, files }: ToInboundOptions): In
   const { message_id, chat, text, caption } = message;
 
   return {
-    id: idOf(chat.id, message_id),
+    id: formatId(chat.id, message_id),
     bot,
     chat: String(chat.id),
     group: inGroup ? { title: chat.title ?? null } : null,
     senderId: String(from.id),
     fromBot: from.is_bot ? (from.username ?? null) : null,
     username: from.is_bot ? null : (from.username ?? null),
-    fromName: nameOf(from),
+    fromName: formatName(from),
     text: text ?? caption ?? "",
     files,
-    quote: quoteOf(message),
-    replyTo: message.reply_to_message ? idOf(chat.id, message.reply_to_message.message_id) : null,
+    quote: readQuote(message),
+    replyTo: message.reply_to_message
+      ? formatId(chat.id, message.reply_to_message.message_id)
+      : null,
   };
 }
 
-function nameOf(user: User | undefined) {
+function formatName(user: User | undefined) {
   return [user?.first_name, user?.last_name].filter(Boolean).join(" ") || null;
 }
 
-function quoteOf({ reply_to_message: reply, quote }: Message) {
+function readQuote({ reply_to_message: reply, quote }: Message) {
   const text = quote?.text ?? reply?.text ?? reply?.caption;
 
-  return text ? { fromName: nameOf(reply?.from), text } : null;
+  return text ? { fromName: formatName(reply?.from), text } : null;
 }
 
 type File = z.infer<typeof fileSchema>;

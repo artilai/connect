@@ -2,7 +2,7 @@ import { AppError } from "@artil/errors";
 import { channel as urlChannel } from "@artil/url-channel";
 
 import type { ChannelKind } from "../channels/schema";
-import { admissionOf, admit } from "./admission";
+import { toAdmission, admit } from "./admission";
 import type { AccessRepository } from "./repository";
 import type { Admit, Group } from "./schema";
 
@@ -86,7 +86,7 @@ export function createAccessService({ accessRepository }: CreateAccessServiceOpt
 
       const refusal = admit(arrival);
 
-      return { refusal, admission: refusal ? null : admissionOf(arrival) };
+      return { refusal, admission: refusal ? null : toAdmission(arrival) };
     },
   };
 }

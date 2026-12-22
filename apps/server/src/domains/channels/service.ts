@@ -57,7 +57,7 @@ export function createChannelsService({
   return {
     list: () => [...channels.values()],
 
-    stateOf: (kind: ChannelKind): ChannelState => ({
+    openState: (kind: ChannelKind): ChannelState => ({
       read: (key) => stateRepository.findValue({ channel: kind, key }),
       write: (key, value) => {
         stateRepository.setValue({ channel: kind, key, value });
@@ -67,10 +67,10 @@ export function createChannelsService({
     find: (kind: ChannelKind) => channels.get(kind),
 
     // Where the channel's provider posts to the server; none on a computer nothing can reach.
-    webhookUrlOf: (kind: ChannelKind) => publicUrl && `${publicUrl}/api/channels/${kind}`,
+    webhookUrl: (kind: ChannelKind) => publicUrl && `${publicUrl}/api/channels/${kind}`,
 
     // Each channel signs with a secret of its own, so none can make what another accepts.
-    webhookSecretOf: (kind: ChannelKind) =>
+    webhookSecret: (kind: ChannelKind) =>
       createHmac("sha256", secret).update(`channel:${kind}`).digest("base64url"),
 
     // A channel a person names by its kind, as the commands take one.

@@ -1,7 +1,7 @@
 import { hostname } from "node:os";
 
 import type { Channel } from "@artil/channels/contract";
-import { messageOf } from "@artil/errors";
+import { errorMessage } from "@artil/errors";
 import { hour, second } from "@artil/utils/time";
 
 import { createReceivers } from "../domains/channels/receivers";
@@ -100,8 +100,8 @@ export async function startServer({
     .map((channel) =>
       createReceivers({
         channel,
-        webhookUrl: services.channels.webhookUrlOf(channel.kind),
-        webhookSecret: services.channels.webhookSecretOf(channel.kind),
+        webhookUrl: services.channels.webhookUrl(channel.kind),
+        webhookSecret: services.channels.webhookSecret(channel.kind),
         addresses: services.addresses,
         receive: services.messages.receive,
         log,
@@ -137,7 +137,7 @@ export async function startServer({
     services.files
       .removeExpired()
       .catch((cause: unknown) =>
-        log(`Could not remove expired files: ${messageOf(cause, String(cause))}`),
+        log(`Could not remove expired files: ${errorMessage(cause, String(cause))}`),
       );
   }
 

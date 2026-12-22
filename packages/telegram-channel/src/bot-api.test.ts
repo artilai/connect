@@ -12,7 +12,7 @@ const token = "123456:ABC-def_ghi";
 type Answer = { status?: number; body: unknown };
 
 // The bot's own token, which Artil keeps with its address.
-async function tokenOf(bot: string) {
+async function findToken(bot: string) {
   return bot === "AcmeSupportBot" ? token : null;
 }
 
@@ -72,7 +72,7 @@ function setup({ answers = {} }: SetupOptions = {}) {
   // Artil holds.
   const telegram = {
     ...botApi,
-    verifyEvents: (request: Request) => botApi.verifyEvents({ request, webhookSecret, tokenOf }),
+    verifyEvents: (request: Request) => botApi.verifyEvents({ request, webhookSecret, findToken }),
   };
 
   return { telegram, botApi, requests, tokens };
@@ -336,7 +336,7 @@ test("describes the files of a bot Artil holds no token for, with their caption 
   ];
 
   expect(
-    await botApi.verifyEvents({ request: update(voice), webhookSecret, tokenOf: noToken }),
+    await botApi.verifyEvents({ request: update(voice), webhookSecret, findToken: noToken }),
   ).toMatchObject([
     {
       message: {
@@ -346,7 +346,7 @@ test("describes the files of a bot Artil holds no token for, with their caption 
     },
   ]);
   expect(
-    await botApi.verifyEvents({ request: update(photo), webhookSecret, tokenOf: noToken }),
+    await botApi.verifyEvents({ request: update(photo), webhookSecret, findToken: noToken }),
   ).toMatchObject([
     {
       message: {
@@ -489,7 +489,7 @@ test("sends a message to a chat and keeps its id", async () => {
   ]);
 });
 
-function fileOf(name: string, text: string) {
+function buildFile(name: string, text: string) {
   return {
     name,
     type: "application/pdf",
@@ -508,7 +508,7 @@ test("sends a file as a document, with the text as its caption", async () => {
       token,
       chat: "42",
       text: "The notes",
-      files: [fileOf("a.pdf", "A")],
+      files: [buildFile("a.pdf", "A")],
       replyTo: null,
     }),
   ).toEqual({ id: "42:9" });
@@ -539,7 +539,7 @@ test("sends several files as an album, with the caption under the last", async (
     },
   });
 
-  const files = [fileOf("a.pdf", "A"), fileOf("b.pdf", "B")];
+  const files = [buildFile("a.pdf", "A"), buildFile("b.pdf", "B")];
 
   expect(
     await telegram.send({ token, chat: "42", text: "The notes", files, replyTo: null }),
@@ -569,7 +569,7 @@ test("sends a text too long for a caption before its files", async () => {
 
   const text = "a".repeat(1025);
 
-  await telegram.send({ token, chat: "42", text, files: [fileOf("a.pdf", "A")], replyTo: null });
+  await telegram.send({ token, chat: "42", text, files: [buildFile("a.pdf", "A")], replyTo: null });
 
   expect(requests).toEqual([
     { method: "sendMessage", body: { chat_id: 42, text } },

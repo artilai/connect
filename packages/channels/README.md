@@ -23,7 +23,7 @@ have subjects says so with `subjects`.
 
 A channel that has to remember something between its messages, like the topics
 of a forum, keeps it in the `state` that `send` gets: values by key, which the
-server keeps encrypted and no one else reads. `addressOf`, which `send` gets
+server keeps encrypted and no one else reads. `findAddress`, which `send` gets
 too, finds the address on the channel of one of the server's accounts, by its
 name or id, like an account a message mentions.
 
