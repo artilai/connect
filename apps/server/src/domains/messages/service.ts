@@ -1,32 +1,23 @@
-import type { Channel, InboundMessage, OutboundMessage } from "@artil/channels/contract";
-import { AppError, errorMessage } from "@artil/errors";
-import { shellQuoted } from "@artil/utils/shell";
+import { AppError } from "@artil/errors";
 
-import { missingChannel, onlyInCloud } from "../../platform/cloud";
-import type { Upload } from "../../platform/storage";
-import type { Refusal } from "../access/schema";
 import type { AccessService } from "../access/service";
 import type { AccountsService } from "../accounts/service";
-import type { AddressRecord } from "../addresses/schema";
 import type { AddressesService } from "../addresses/service";
 import type { ChannelKind } from "../channels/schema";
-import { checkLimits, type ChannelsService } from "../channels/service";
+import type { ChannelsService } from "../channels/service";
 import type { EventsService } from "../events/service";
 import type { FilesService } from "../files/service";
+import { createReceipts } from "./receipts";
+import { createReceiving, keptOut } from "./receiving";
 import type { MessagesRepository } from "./repository";
 import {
-  type Draft,
   type MessageFilter,
   messageListLimit,
   type MessageRecord,
   type MessageRow,
-  type NewMessage,
 } from "./schema";
 import { readSearchWords } from "./search";
-
-const recipientSeparator = ", ";
-
-const keptOut: ReadonlySet<Refusal> = new Set(["sender", "outsider"]);
+import { createSending, type FindOptions, type SendDraftOptions } from "./sending";
 
 type CreateMessagesServiceOptions = {
   messagesRepository: MessagesRepository;
@@ -41,86 +32,10 @@ type CreateMessagesServiceOptions = {
 
 type ListKeptOutOptions = { accountId: string; channel: ChannelKind };
 
-type ReceiveOptions = { channel: ChannelKind; message: InboundMessage };
-
-type Recipients = {
-  channel: ChannelKind;
-  to: string[];
-  answered?: MessageRow;
-};
-
-type SendDraftOptions = {
-  accountId: string;
-  accountName: string;
-  draft: Draft;
-  uploads: Upload[];
-};
-
-type SendOptions = SendDraftOptions & { recipients: Recipients };
-
 type ListOptions = {
   accountId: string;
   filter: Omit<MessageFilter, "accountId"> & { search?: string };
 };
-
-type FindOptions = { accountId: string; id: string };
-
-type SendReceiptOptions = { receipt: "read" | "answered"; message: MessageRow };
-
-function replyRecipients(message: MessageRow): string[] {
-  return message.direction === "inbound" ? [message.counterpart] : message.to;
-}
-
-function checkCarried(draft: Draft, { kind, subjects }: Channel) {
-  if (draft.forward) throw onlyInCloud("Forwarding a message");
-
-  if ((draft.cc ?? []).length > 0) {
-    throw new AppError({ code: "invalid_input", message: `A message on ${kind} copies no one` });
-  }
-
-  if (draft.subject && !subjects) {
-    throw new AppError({ code: "invalid_input", message: `A message on ${kind} has no subject` });
-  }
-}
-
-type ToInboundRowOptions = {
-  channel: ChannelKind;
-  message: InboundMessage;
-  address: AddressRecord;
-  fromName: string | null;
-};
-
-function toInboundRow({ channel, message, address, fromName }: ToInboundRowOptions) {
-  const { from, group } = message;
-
-  return {
-    accountId: address.accountId,
-    addressId: address.id,
-    channel,
-    direction: "inbound",
-    externalId: message.id,
-    externalThread: message.thread,
-    counterpart: group?.address ?? from.address,
-    counterpartName: group ? group.name : fromName,
-    author: group ? from.address : null,
-    authorName: group ? fromName : null,
-    to: message.to,
-    subject: message.subject,
-    text: message.text,
-  } satisfies Omit<NewMessage, "id" | "status">;
-}
-
-type NotTakenOptions = { channel: Channel; cause: unknown };
-
-function notTaken({ channel, cause }: NotTakenOptions) {
-  if (cause instanceof AppError) return cause;
-
-  return new AppError({
-    code: "unavailable",
-    message: `${channel.name} did not take the message: ${errorMessage(cause, "the provider gave no reason")}`,
-    cause,
-  });
-}
 
 export function createMessagesService({
   messagesRepository,
@@ -132,6 +47,29 @@ export function createMessagesService({
   channels,
   log,
 }: CreateMessagesServiceOptions) {
+  const receipts = createReceipts({ addresses, channels, log });
+
+  const receiving = createReceiving({
+    messagesRepository,
+    accounts,
+    files,
+    addresses,
+    access,
+    events,
+    channels,
+    log,
+  });
+
+  const sending = createSending({
+    messagesRepository,
+    files,
+    addresses,
+    channels,
+    receiving,
+    receipts,
+    findReadable,
+  });
+
   type FindRecipientNamesOptions = {
     message: Pick<MessageRow, "channel" | "to">;
     accountNames: ReadonlyMap<string, string>;
@@ -190,435 +128,11 @@ export function createMessagesService({
     return row && toRecords([row])[0];
   }
 
-  function resolveRecipients(accountId: string, draft: Draft): Recipients {
-    if (!draft.replyTo) {
-      const { channel, to = [] } = draft;
-
-      if (!channel || (to.length === 0 && !isShared(channel))) {
-        throw new AppError({
-          code: "invalid_input",
-          message: "Give replyTo to answer a message, or a channel and recipients in to",
-        });
-      }
-
-      return { channel, to };
-    }
-
-    const repliedMessage = findReadable({ accountId, id: draft.replyTo });
-
-    if (!repliedMessage) throw new AppError({ code: "not_found", message: "Message not found" });
-
-    return {
-      channel: repliedMessage.channel,
-      to: draft.to?.length ? draft.to : replyRecipients(repliedMessage),
-      answered: repliedMessage,
-    };
-  }
-
-  const receiptsInFlight = new Map<string, Promise<void>>();
-
-  async function showReceipt({ receipt, message }: SendReceiptOptions) {
-    const channel = channels.find(message.channel);
-    const id = message.externalId;
-
-    if (!channel || message.status !== "received" || !id) return;
-
-    try {
-      const options = { id, token: addresses.findById(message.addressId)?.token ?? null };
-
-      await (receipt === "read" ? channel.markRead?.(options) : channel.markAnswered?.(options));
-    } catch (cause) {
-      log(
-        `${channel.name} did not show ${message.counterpart} that the agent ${receipt} their message: ${errorMessage(cause, String(cause))}`,
-      );
-    }
-  }
-
-  // Each receipt waits for the one before it on the same message, so a slow read cannot land after
-  // the answer.
-  function sendReceipt(options: SendReceiptOptions) {
-    const { id } = options.message;
-
-    const shown = (receiptsInFlight.get(id) ?? Promise.resolve())
-      .then(() => showReceipt(options))
-      .finally(() => {
-        if (receiptsInFlight.get(id) === shown) receiptsInFlight.delete(id);
-      });
-
-    receiptsInFlight.set(id, shown);
-  }
-
-  function addressOn(channel: ChannelKind) {
-    return (account: string) =>
-      addresses.findByAccountIdOrName({ channel, account })?.value ?? null;
-  }
-
-  type SendOnChannelOptions = {
-    accountId: string;
-    channel: Channel;
-    address: AddressRecord;
-    message: OutboundMessage;
-    clientThread: string | undefined;
-  };
-
-  async function sendOutbound({
-    accountId,
-    channel,
-    address,
-    message,
-    clientThread,
-  }: SendOnChannelOptions) {
-    const id = crypto.randomUUID();
-
-    messagesRepository.add({
-      id,
-      accountId,
-      addressId: address.id,
-      channel: channel.kind,
-      direction: "outbound",
-      counterpart: message.to.join(recipientSeparator),
-      to: message.to,
-      subject: message.subject,
-      text: message.text,
-      clientThread,
-      status: "sending",
-    });
-
-    try {
-      await files.save({ accountId, messageId: id, uploads: message.files });
-
-      const { id: externalId, thread: externalThread } = await channel.send({
-        message,
-        token: address.token,
-        state: channels.openState(channel.kind),
-        findAddress: addressOn(channel.kind),
-        deliver: (delivered) =>
-          deliver({ channel: channel.kind, message: delivered, fromThread: Boolean(clientThread) }),
-      });
-
-      messagesRepository.markSent({ id, externalId, externalThread });
-    } catch (cause) {
-      messagesRepository.markFailed(id, errorMessage(cause, "the provider gave no reason"));
-
-      throw notTaken({ channel, cause });
-    }
-
-    return id;
-  }
-
-  type KeepSharedOptions = Pick<SendOnChannelOptions, "address" | "clientThread"> & {
-    channel: ChannelKind;
-    message: InboundMessage;
-  };
-
-  async function keepShared({ channel, message, address, clientThread }: KeepSharedOptions) {
-    const { from, group } = message;
-
-    // An account may be removed since the channel named it.
-    const recipients = message.to.flatMap(
-      (value) => addresses.findByValue({ channel, value }) ?? [],
-    );
-
-    const fromName = accounts.findById(address.accountId)?.name ?? from.name;
-    const id = crypto.randomUUID();
-
-    const row = toInboundRow({
-      channel,
-      message: { ...message, to: recipients.map(({ value }) => value) },
-      address,
-      fromName,
-    });
-
-    messagesRepository.add({ id, ...row, clientThread, status: "received", admission: "team" });
-
-    await files.save({ accountId: address.accountId, messageId: id, uploads: message.files });
-
-    for (const recipient of recipients) {
-      const { refusal } = access.decide({
-        accountId: recipient.accountId,
-        channel,
-        from: from.address,
-        username: from.username,
-        group: group?.address ?? null,
-        fromSelf: recipient.accountId === address.accountId,
-        fromTeam: true,
-        fromVerified: from.verified,
-      });
-
-      if (!refusal) {
-        wake({ channel, message, address: recipient, messageId: id, counterpart: row.counterpart });
-      }
-    }
-
-    return id;
-  }
-
-  async function sendShared({ channel, address, message, clientThread }: SendOnChannelOptions) {
-    let keptId: string | undefined;
-
-    try {
-      await channel.send({
-        message,
-        token: address.token,
-        state: channels.openState(channel.kind),
-        findAddress: addressOn(channel.kind),
-        deliver: async (delivered) => {
-          keptId = await keepShared({
-            channel: channel.kind,
-            message: delivered,
-            address,
-            clientThread,
-          });
-        },
-      });
-    } catch (cause) {
-      throw notTaken({ channel, cause });
-    }
-
-    if (!keptId) throw new Error(`${channel.name} handed back no message to keep`);
-
-    return keptId;
-  }
-
-  async function send({ accountId, accountName, draft, uploads, recipients }: SendOptions) {
-    const { channel: kind, to, answered } = recipients;
-    const channel = channels.find(kind);
-
-    if (!channel) throw missingChannel(kind);
-
-    checkCarried(draft, channel);
-
-    const address = addresses.findByAccount({ accountId, channel: kind });
-
-    if (!address) {
-      throw new AppError({
-        code: "invalid_input",
-        message: `${accountName} has no ${channel.name} address; connect one with: artil-connect account connect ${shellQuoted(accountName)} ${kind}`,
-      });
-    }
-
-    const attachments = await files.readAttachments({
-      attachments: draft.attachments ?? [],
-      readsMessage: (id) => Boolean(findReadable({ accountId, id })),
-    });
-
-    const outgoingFiles = [...attachments, ...uploads];
-
-    if (outgoingFiles.length > 0 && !files.enabled) throw files.unavailableError();
-
-    checkLimits({ channel, text: draft.text, files: outgoingFiles });
-
-    const message: OutboundMessage = {
-      from: address.value,
-      to: addresses.readRecipients({ channel, to }),
-      subject: draft.subject,
-      replyTo: answered?.externalId ?? undefined,
-      thread: answered?.externalThread ?? undefined,
-      text: draft.text,
-      files: outgoingFiles,
-    };
-
-    for (const recipient of message.to) {
-      const mustWriteFirst =
-        channel.recipientWritesFirst(recipient) &&
-        !messagesRepository.hasReceivedFrom({ accountId, channel: kind, counterpart: recipient });
-
-      if (mustWriteFirst) {
-        throw new AppError({
-          code: "invalid_input",
-          message: `${recipient} has to write to ${address.value} before ${accountName} can write to them`,
-        });
-      }
-    }
-
-    const sending = { accountId, channel, address, message, clientThread: draft.thread };
-    const id = channel.shared ? await sendShared(sending) : await sendOutbound(sending);
-
-    if (answered) {
-      messagesRepository.markAnswered(answered.id);
-      sendReceipt({ receipt: "answered", message: answered });
-    }
-
-    const sent = find({ accountId, id });
-
-    if (!sent) throw new Error(`Message ${id} went missing`);
-
-    return sent;
-  }
-
-  type LogKeptOutOptions = {
-    accountId: string;
-    channel: ChannelKind;
-    message: InboundMessage;
-    fromName: string | null;
-  };
-
-  function logKeptOut({ accountId, channel, message, fromName }: LogKeptOutOptions) {
-    const accountName = accounts.findById(accountId)?.name ?? accountId;
-    const channelName = channels.find(channel)?.name ?? channel;
-    const { from, group } = message;
-    const goesBy = from.username ?? from.address;
-    const named = fromName ? `${fromName} (${goesBy})` : goesBy;
-
-    // A sender that starts with a dash, like a group's id, reads as a flag unless it follows --.
-    function allowCommand(sender: string) {
-      const allow = `artil-connect account allow ${shellQuoted(accountName)}`;
-
-      return sender.startsWith("-")
-        ? `${allow} --channel ${channel} -- ${shellQuoted(sender)}`
-        : `${allow} ${shellQuoted(sender)} --channel ${channel}`;
-    }
-
-    log(
-      group
-        ? `${named} wrote to ${accountName} in ${group.name ?? group.address} on ${channelName} but neither is on its list; let them in with: ${allowCommand(from.address)}, or everyone in the group with: ${allowCommand(group.address)}`
-        : `${named} wrote to ${accountName} on ${channelName} but is not on its list; let them in with: ${allowCommand(from.address)}`,
-    );
-  }
-
-  type FindThreadToWakeOptions = {
-    addressId: string;
-    counterpart: string;
-    replyTo?: string;
-    externalThread?: string;
-  };
-
-  function findThreadToWake({
-    addressId,
-    counterpart,
-    replyTo,
-    externalThread,
-  }: FindThreadToWakeOptions) {
-    const answered = replyTo
-      ? messagesRepository.findClientThreadByExternalId({ addressId, externalId: replyTo })
-      : null;
-
-    if (answered) return answered;
-
-    const inExternalThread = externalThread
-      ? messagesRepository.findLastClientThreadByExternalThread({ addressId, externalThread })
-      : null;
-
-    return (
-      inExternalThread ??
-      messagesRepository.findLastClientThreadByCounterpart({ addressId, counterpart })
-    );
-  }
-
-  type WakeOptions = ReceiveOptions & {
-    address: AddressRecord;
-    messageId: string;
-    counterpart: string;
-  };
-
-  function wake({ channel, message, address, messageId, counterpart }: WakeOptions) {
-    const toThread = findThreadToWake({
-      addressId: address.id,
-      counterpart,
-      replyTo: message.replyTo,
-      externalThread: message.thread,
-    });
-
-    events.add({
-      accountId: address.accountId,
-      event: { type: "message.received", channel, messageId, toThread },
-    });
-  }
-
-  type ReceiveAtOptions = ReceiveOptions & { address: AddressRecord; fromThread: boolean };
-
-  async function receiveAt({ channel, message, address, fromThread }: ReceiveAtOptions) {
-    if (messagesRepository.hasReceived({ addressId: address.id, externalId: message.id })) {
-      return null;
-    }
-
-    const accountId = address.accountId;
-    const { from, group } = message;
-    const sender = addresses.findByValue({ channel, value: from.address });
-    const fromSelf = sender?.accountId === accountId;
-    const betweenThreads = fromSelf && fromThread;
-    const fromName = (sender && accounts.findById(sender.accountId)?.name) ?? from.name;
-    const row = toInboundRow({ channel, message, address, fromName });
-    const { counterpart } = row;
-
-    const { refusal, admission } = access.decide({
-      accountId,
-      channel,
-      from: from.address,
-      username: from.username,
-      group: group?.address ?? null,
-      fromSelf: fromSelf && !betweenThreads,
-      fromTeam: Boolean(sender),
-      fromVerified: from.verified,
-      listed: betweenThreads,
-    });
-
-    if (
-      refusal &&
-      keptOut.has(refusal) &&
-      !messagesRepository.hasReceivedFrom({ accountId, channel, counterpart })
-    ) {
-      logKeptOut({ accountId, channel, message, fromName });
-    }
-
-    const id = crypto.randomUUID();
-
-    // Stored before anything waits, so a message delivered twice at once is taken once.
-    messagesRepository.add({
-      id,
-      ...row,
-      status: refusal ? "refused" : "received",
-      refusal,
-      admission,
-    });
-
-    await files.save({ accountId, messageId: id, uploads: message.files });
-
-    if (!refusal) wake({ channel, message, address, messageId: id, counterpart });
-
-    return refusal;
-  }
-
-  type DeliverOptions = ReceiveOptions & { fromThread: boolean };
-
-  async function deliver({ channel, message, fromThread }: DeliverOptions) {
-    const { name, labels } = channels.get(channel);
-
-    for (const value of message.to) {
-      const address = addresses.findByValue({ channel, value });
-
-      if (!address) {
-        throw new AppError({
-          code: "not_found",
-          message: `There is no ${name} ${labels.address} ${value} on this server`,
-        });
-      }
-
-      const refusal = await receiveAt({ channel, message, address, fromThread });
-
-      if (refusal === "self") {
-        throw new AppError({
-          code: "invalid_input",
-          message: `An agent writes to itself on ${name} only from one thread of its client to another`,
-        });
-      }
-
-      if (refusal) {
-        const recipient = accounts.findById(address.accountId)?.name ?? address.accountId;
-
-        throw new AppError({
-          code: "forbidden",
-          message: `${recipient} does not take ${name} messages from you`,
-        });
-      }
-    }
-  }
-
   return {
     read(options: FindOptions) {
       const row = findReadable(options);
 
-      if (row && !row.answeredAt) sendReceipt({ receipt: "read", message: row });
+      if (row && !row.answeredAt) receipts.send({ receipt: "read", message: row });
 
       return row && toRecords([row])[0];
     },
@@ -650,18 +164,15 @@ export function createMessagesService({
       );
     },
 
-    receive: async ({ channel, message }: ReceiveOptions) => {
-      for (const value of message.to) {
-        const address = addresses.findByValue({ channel, value });
+    receive: receiving.receive,
 
-        if (address) await receiveAt({ channel, message, address, fromThread: false });
-      }
-    },
+    async sendDraft(options: SendDraftOptions) {
+      const id = await sending.sendDraft(options);
+      const sent = find({ accountId: options.accountId, id });
 
-    sendDraft({ accountId, accountName, draft, uploads }: SendDraftOptions) {
-      const recipients = resolveRecipients(accountId, draft);
+      if (!sent) throw new Error(`Message ${id} went missing`);
 
-      return send({ accountId, accountName, draft, uploads, recipients });
+      return sent;
     },
   };
 }
