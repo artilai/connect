@@ -185,6 +185,17 @@ test("renames an account, keeping its id", async () => {
   );
 });
 
+test("finds an account by its name in any case, letters beyond ASCII too", async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), "artil-connect-"));
+
+  await cli(dataDir, "account", "create", "École");
+
+  expect(await cli(dataDir, "account", "rename", "école", "Élan")).toBe("Renamed École to Élan.");
+  await expect(cli(dataDir, "account", "create", "élan")).rejects.toThrow(
+    "There is already an account élan",
+  );
+});
+
 test("says a data folder of a server before 0.3.0 starts anew", async () => {
   const dataDir = await mkdtemp(join(tmpdir(), "artil-connect-"));
   const older = new Database(pathsIn(dataDir).database, { create: true });
