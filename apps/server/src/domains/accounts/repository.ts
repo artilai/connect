@@ -12,6 +12,7 @@ export function createAccountsRepository(db: Database) {
     return db.select().from(accounts).where(eq(accounts.id, id)).get();
   }
 
+  // SQLite folds only ASCII, so JavaScript folds the case.
   function findByIdOrName(idOrName: string) {
     const lowercase = idOrName.trim().toLowerCase();
 
@@ -20,8 +21,8 @@ export function createAccountsRepository(db: Database) {
       db
         .select()
         .from(accounts)
-        .where(eq(sql`lower(${accounts.name})`, lowercase))
-        .get()
+        .all()
+        .find(({ name }) => name.toLowerCase() === lowercase)
     );
   }
 
