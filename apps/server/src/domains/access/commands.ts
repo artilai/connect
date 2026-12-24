@@ -41,11 +41,14 @@ export function readChannel({ account, kind, addresses, channels }: ReadChannelO
   const [onlyKind] = connected;
 
   if (!onlyKind || connected.length > 1) {
-    const named = connected.length === 0 ? "no channel" : connected.join(" and ");
+    const named =
+      connected.length === 0
+        ? "not connected to a channel"
+        : `connected to ${connected.join(" and ")}`;
 
     throw new AppError({
       code: "invalid_input",
-      message: `${account.name} is connected to ${named}; name one with --channel`,
+      message: `${account.name} is ${named}; choose one with --channel`,
     });
   }
 
@@ -64,12 +67,12 @@ export function createAccessCommands({
   }
 
   function sayWoken({ account, channel, admit, changed }: SayWokenOptions) {
-    const now = changed ? " now" : "";
+    const can = changed ? "can now" : "can";
 
     const woken = {
-      anyone: `Anyone${now} wakes ${account.name} on ${channel.name}.`,
-      team: `The server's accounts and ${account.name}'s list${now} wake it on ${channel.name}.`,
-      list: `Only ${account.name}'s list${now} wakes it on ${channel.name}.`,
+      anyone: `Anyone ${can} wake ${account.name} on ${channel.name}.`,
+      team: `The server's accounts and the senders on ${account.name}'s list ${can} wake it on ${channel.name}.`,
+      list: `Only the senders on ${account.name}'s list ${can} wake it on ${channel.name}.`,
     } satisfies Record<Admit, string>;
 
     const { senders } = access.read({ accountId: account.id, channel: channel.kind });
@@ -99,8 +102,8 @@ export function createAccessCommands({
 
     out(
       added
-        ? `${shown} now wakes ${account.name} on ${channel.name}.`
-        : `${shown} already wakes ${account.name}.`,
+        ? `${shown} can now wake ${account.name} on ${channel.name}.`
+        : `${shown} can already wake ${account.name} on ${channel.name}.`,
     );
   }
 
@@ -121,8 +124,8 @@ export function createAccessCommands({
 
     out(
       removed
-        ? `${shown} is off ${account.name}'s list on ${channel.name}.`
-        : `${shown} was not on ${account.name}'s list.`,
+        ? `${shown} is no longer on ${account.name}'s list on ${channel.name}.`
+        : `${shown} was not on ${account.name}'s list on ${channel.name}.`,
     );
   }
 

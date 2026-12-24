@@ -31,7 +31,7 @@ export function createTopics(state: ChannelState) {
       if (!topic) {
         throw new AppError({
           code: "not_found",
-          message: `There is no topic ${number} on the forum`,
+          message: `There is no topic ${number} on the forum; to start one, leave out the topic number`,
         });
       }
 

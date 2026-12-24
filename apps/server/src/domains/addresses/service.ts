@@ -149,7 +149,10 @@ export function createAddressesService({
       const holder = addressesRepository.findHolder({ channel: kind, value });
 
       if (holder && holder.accountId !== accountId) {
-        throw new AppError({ code: "conflict", message: `${value} belongs to ${holder.name}` });
+        throw new AppError({
+          code: "conflict",
+          message: `${value} is already connected to ${holder.name}; disconnect it there first`,
+        });
       }
 
       const connected = addressesRepository.connect({

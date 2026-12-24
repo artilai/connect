@@ -29,9 +29,9 @@ import { findStartProblems, showStatus } from "./status";
 const usage = `artil-connect: a self-hosted Artil Connect server
 
 Usage:
-  artil-connect                                         Start the server, setting it up first if it is new
-  artil-connect setup                                   Set up the accounts, channels, files and who reaches the server
-  artil-connect status                                  Show where the server is, whether it runs, and what keeps it from starting
+  artil-connect                                         Start the server, and set it up the first time
+  artil-connect setup                                   Set up accounts, channels, file storage and who can reach the server
+  artil-connect status                                  Show the server's address, whether it is running and what keeps it from starting
   artil-connect set --public                            Open the server to the internet through Tailscale Funnel from its next start
   artil-connect set --local                             Keep the server on this computer from its next start
   artil-connect set --port <port>                       Listen on another port from the server's next start
@@ -39,22 +39,22 @@ Usage:
   artil-connect account create <name>                   Create an account
   artil-connect account list                            List the accounts
   artil-connect account show <account>                  Show an account's addresses, clients and who wakes it
-  artil-connect account rename <account> <name>         Give an account another name
-  artil-connect account remove <account>                Remove an account with its messages
-  artil-connect account token <account> <name>          Make a token by a name of its own, for a computer without a browser, replacing one of that name
-  artil-connect account revoke <account> <client>       Sign the account out of a client by its name, or out of all
-  artil-connect account connect <account> <channel>     Connect an address of a channel to an account, with what the channel asks for, typed or piped in
-  artil-connect account disconnect <account> <channel>  Disconnect the account's address of the channel
+  artil-connect account rename <account> <name>         Rename an account
+  artil-connect account remove <account>                Remove an account with its messages and sign-ins
+  artil-connect account token <account> <name>          Make a named token to sign in on a computer without a browser; it replaces a token with the same name
+  artil-connect account revoke <account> <client>       Sign the account out of a client, or out of every client with: all
+  artil-connect account connect <account> <channel>     Connect a channel to an account with the token it asks for, typed or piped in
+  artil-connect account disconnect <account> <channel>  Disconnect a channel from an account
   artil-connect account allow <account> <who>           Let a sender, the team or anyone wake the account's agent
-  artil-connect account disallow <account> <who>        Stop a sender, the team or anyone from waking it
+  artil-connect account disallow <account> <who>        Stop a sender, the team or anyone from waking the account's agent
 
 Options:
-  --channel <channel>  The channel allow and disallow mean, by default the one the account is connected to
-  -y, --yes            Answer yes to what remove, disconnect and revoke ask
+  --channel <channel>  The channel for allow and disallow; by default, the one the account is connected to
+  -y, --yes            Skip the confirmation that remove, disconnect and revoke ask for
   -h, --help           Show this help
   -v, --version        Show the version
 
-In a terminal, a command offers the account, channel, client or sender it is not given.`;
+In a terminal, leave out an account, channel, client or sender to choose it from a list.`;
 
 type Environment = {
   argv: string[];
@@ -85,13 +85,13 @@ async function takenPortError({ paths, port }: TakenPortErrorOptions) {
   if (runsHere) {
     return new AppError({
       code: "unavailable",
-      message: `Artil Connect already runs from this data folder, on port ${port}; see artil-connect status`,
+      message: `Artil Connect is already running from this data folder, on port ${port}; see it with: artil-connect status`,
     });
   }
 
   return new AppError({
     code: "unavailable",
-    message: `Port ${port} is taken, maybe by another Artil Connect server: stop it, or move this one with artil-connect set --port <port>`,
+    message: `Port ${port} is in use, maybe by another Artil Connect server; stop that one, or choose another port with: artil-connect set --port <port>`,
   });
 }
 
@@ -123,13 +123,13 @@ async function serve({ paths, config, environment }: ServeOptions) {
 
   out(
     [
-      `Artil Connect is at ${server.baseUrl}${config.public ? " (public, through Tailscale Funnel)" : ""}.`,
+      `Artil Connect is running at ${server.baseUrl}${config.public ? " (public, through Tailscale Funnel)" : ""}.`,
       "Sign in as an account with:",
       `  ${loginCommand(server.baseUrl)}`,
       "",
       `MCP clients connect to ${server.baseUrl}/mcp`,
       ...(environment.interactive
-        ? ["", "Keep this terminal open: the server stops with it."]
+        ? ["", "Keep this terminal open: closing it stops the server."]
         : []),
     ].join("\n"),
   );

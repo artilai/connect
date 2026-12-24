@@ -28,14 +28,15 @@ function invalid(message: string) {
 function readPort(given: string) {
   const port = Number(given);
 
-  if (!Number.isInteger(port) || port < 1 || port > 65_535) throw invalid(`${given} is not a port`);
+  if (!Number.isInteger(port) || port < 1 || port > 65_535)
+    throw invalid(`${given} is not a port; use a number from 1 to 65535`);
 
   return port;
 }
 
 async function readNewPassword(readSecret: ReadSecret) {
   const newPassword = await readSecret({
-    message: "A password the sign-in page asks for",
+    message: "New password for the sign-in page",
     validate: validatePassword,
   });
 
@@ -49,13 +50,13 @@ export async function changeSettings({
   readSecret,
   out,
 }: ChangeSettingsOptions) {
-  if (change.public && change.local) throw invalid("The server is either --public or --local");
+  if (change.public && change.local) throw invalid("Choose either --public or --local, not both");
 
   const port = change.port ? readPort(change.port) : config.port;
   const isPublic = change.public || (!change.local && config.public);
 
   if (isPublic && config.password === null && !change.password) {
-    throw invalid("Public mode needs a password for the sign-in page; give --password too");
+    throw invalid("Public mode needs a password for the sign-in page; add --password");
   }
 
   let passwordHash = config.password;

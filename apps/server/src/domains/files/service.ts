@@ -87,7 +87,7 @@ export function createFilesService({ filesRepository, store, log }: CreateFilesS
     if (!file || !content) {
       throw new AppError({
         code: "not_found",
-        message: `There is no file with the id ${fileId}`,
+        message: `There is no file with the id ${fileId}; use an id from a message's attachments`,
       });
     }
 

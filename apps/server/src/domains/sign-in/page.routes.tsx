@@ -111,7 +111,7 @@ export function createSignInPageRoutes({
 
         if (!account)
           return c.html(
-            await renderPage({ signIn, selectedAccountId: undefined, error: "Pick an account" }),
+            await renderPage({ signIn, selectedAccountId: undefined, error: "Choose an account" }),
             400,
           );
 
@@ -120,8 +120,8 @@ export function createSignInPageRoutes({
         if (passwordResult !== "right") {
           const error =
             passwordResult === "wrong"
-              ? "Wrong password"
-              : "Too many wrong passwords; wait a minute and try again";
+              ? "Wrong password. Try again."
+              : "Too many wrong passwords. Wait a minute, then try again.";
 
           return c.html(
             await renderPage({ signIn, selectedAccountId: account.id, error }),

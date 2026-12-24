@@ -176,7 +176,7 @@ test("refuses a token Telegram does not know", async () => {
 
   await expect(telegram.connect(token)).rejects.toMatchObject({
     code: "invalid_input",
-    message: "Telegram does not know that bot token",
+    message: "Telegram does not recognize that bot token; copy it again from @BotFather",
   });
   await expect(telegram.connect("not a token")).rejects.toMatchObject({ code: "invalid_input" });
   expect(requests).toHaveLength(1);

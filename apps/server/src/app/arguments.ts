@@ -72,7 +72,7 @@ export function createArgumentChoosers({
         return choose({
           message: `Sign ${account.name} out of which client?`,
           choices: clients.length > 0 ? [...clients, toChoice(everyClient)] : [],
-          none: `${account.name} is signed in to no client`,
+          none: `${account.name} is not signed in to any client`,
         });
       },
     ],
@@ -95,9 +95,9 @@ export function createArgumentChoosers({
           );
 
         return choose({
-          message: `Who of those who wrote to ${account.name} on ${channel.name} may wake it?`,
+          message: `Who can wake ${account.name} on ${channel.name}? These senders wrote to it but are not on its list`,
           choices: keptOut,
-          none: `No one ${account.name}'s list keeps out has written to it on ${channel.name}; name the sender with: artil-connect account allow ${shellQuoted(account.name)} <${channel.labels.contact}>`,
+          none: `No one new has written to ${account.name} on ${channel.name}; add a sender yourself with: artil-connect account allow ${shellQuoted(account.name)} <${channel.labels.contact}>`,
         });
       },
     ],
@@ -110,7 +110,7 @@ export function createArgumentChoosers({
         const comingIn = { anyone: ["anyone", "team"], team: ["team"], list: [] }[admit];
 
         return choose({
-          message: `Who may no longer wake ${account.name} on ${channel.name}?`,
+          message: `Who should no longer wake ${account.name} on ${channel.name}?`,
           choices: [
             ...senders.map((sender) => ({
               value: sender,
@@ -118,7 +118,7 @@ export function createArgumentChoosers({
             })),
             ...comingIn.map(toChoice),
           ],
-          none: `Only ${account.name}'s list wakes it on ${channel.name}, and no one is on it`,
+          none: `No one can wake ${account.name} on ${channel.name}, so there is no one to remove`,
         });
       },
     ],

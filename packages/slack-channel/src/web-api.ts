@@ -187,7 +187,7 @@ export function createWebApi({
       throw new AppError({
         code: "invalid_input",
         message:
-          "The bot token and the app-level token belong to different Slack apps; give both of one app",
+          "The bot token and the app-level token belong to different Slack apps; use both from the same app",
       });
     }
 

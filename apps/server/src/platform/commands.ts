@@ -95,7 +95,7 @@ type CreateSecretReaderOptions = {
 };
 
 export function validateFilled(value: string | undefined) {
-  return value?.trim() ? undefined : "Fill this in";
+  return value?.trim() ? undefined : "Enter a value";
 }
 
 export function createSecretReader({
@@ -126,7 +126,7 @@ export function createSecretReader({
     if (!secret.trim()) {
       throw new AppError({
         code: "invalid_input",
-        message: `Not a terminal, so pipe it in: ${message}`,
+        message: `Pipe this in, or run the command in a terminal: ${message}`,
       });
     }
 
@@ -149,7 +149,7 @@ export function createConfirm({ interactive, yes }: CreateConfirmOptions): Confi
     if (!interactive) {
       throw new AppError({
         code: "invalid_input",
-        message: `${question} Give --yes to go ahead outside a terminal`,
+        message: `${question} Add --yes to confirm outside a terminal`,
       });
     }
 

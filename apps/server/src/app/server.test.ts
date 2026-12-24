@@ -23,7 +23,7 @@ test("lets go of its port when it fails to start", async () => {
     log: () => {},
   });
 
-  await expect(start).rejects.toThrow("Tailscale could not tell its status: not running");
+  await expect(start).rejects.toThrow("Could not read Tailscale's status: not running");
 
   const nextServer = Bun.serve({ hostname: "127.0.0.1", port, fetch: () => new Response() });
 

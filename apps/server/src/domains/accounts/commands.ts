@@ -184,7 +184,11 @@ export function createAccountCommands({
   async function removeAccount(name: string) {
     const account = accounts.getByIdOrName(name);
 
-    if (!(await confirm(`Remove ${account.name} with its messages and sign-ins?`))) {
+    if (
+      !(await confirm(
+        `Remove ${account.name} with its messages and sign-ins? This cannot be undone.`,
+      ))
+    ) {
       return out("Nothing changed.");
     }
 
@@ -198,7 +202,7 @@ export function createAccountCommands({
     if (!tokenName || tokenName.toLowerCase() === everyClient) {
       throw new AppError({
         code: "invalid_input",
-        message: `Name the token after where it signs in, like macbook, and not ${everyClient}`,
+        message: `Name the token after the computer it signs in on, like macbook; the name cannot be ${everyClient}`,
       });
     }
 
@@ -213,7 +217,7 @@ export function createAccountCommands({
     out(
       [
         `A token for ${account.name}, named ${named}.`,
-        "Keep it secret; it signs in as the account until you revoke it.",
+        "Keep it secret: anyone who has it can sign in as ${account.name} until you revoke it.",
         "",
         `  ${loginCommand(await baseUrl())} --token ${token}`,
       ].join("\n"),
@@ -226,9 +230,10 @@ export function createAccountCommands({
     const wanted = client.trim().toLowerCase();
 
     if (wanted === everyClient) {
-      if (clients.length === 0) return out(`${account.name} is signed in to no client.`);
+      if (clients.length === 0) return out(`${account.name} is not signed in to any client.`);
 
-      const each = clients.length === 1 ? "its one client" : `all ${clients.length} of its clients`;
+      const each =
+        clients.length === 1 ? "its only client" : `all ${clients.length} of its clients`;
 
       if (!(await confirm(`Sign ${account.name} out of ${each}?`))) return out("Nothing changed.");
 
@@ -246,8 +251,8 @@ export function createAccountCommands({
         code: "not_found",
         message:
           clients.length === 0
-            ? `${account.name} is signed in to no client`
-            : `${account.name} has no client ${client}; it has ${clients.join(", ")}`,
+            ? `${account.name} is not signed in to any client`
+            : `${account.name} is not signed in to ${client}; it is signed in to ${clients.join(", ")}`,
       });
     }
 

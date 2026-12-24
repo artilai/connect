@@ -52,7 +52,7 @@ export async function checkStore(store: FileStore) {
   await store.remove(key);
 
   if (new TextDecoder().decode(read) !== "artil-connect") {
-    throw new Error("The bucket gave back other bytes than it was given");
+    throw new Error("The bucket returned a different file than the one saved");
   }
 }
 
