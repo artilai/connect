@@ -7,8 +7,9 @@ const personId = /^[UW][A-Z0-9]{8,}$/v;
 
 const channelId = /^[CG][A-Z0-9]{8,}$/v;
 
-// A Slack channel's name is lowercase letters, digits, dashes and underscores.
-const channelName = /^#[\p{Ll}\p{N}_\-]{1,80}$/v;
+// A Slack channel's name is lowercase or caseless letters and their marks, digits, dashes and
+// underscores.
+const channelName = /^#[\p{Ll}\p{Lo}\p{Lm}\p{M}\p{N}_\-]{1,80}$/v;
 
 export function isPerson(id: string) {
   return personId.test(id);
