@@ -6,16 +6,18 @@ Telegram, Slack, and Tailscale Funnel for public mode.
 
 ## Usage
 
-`bunx @artil-ai/connect` starts the server, setting it up first if it is new, and
-`artil-connect --help` lists its commands. Its data and `config.json` live in
-`~/.artil-connect`, or where `ARTIL_DATA` points, and `artil-connect set` changes
-the port, the mode and the sign-in page's password. A server set up as Artil
-Server, before 0.5.0, keeps its data in `~/.artil-server` until you move it.
+`bunx @artil-ai/connect` starts the server, and sets it up the first time.
+`artil-connect --help` lists its commands, and `artil-connect set` changes the
+port, the mode and the sign-in page's password.
 
-Messages, what channels keep between them, file names and bots' tokens stay
-encrypted in the database, as files do in the bucket, under a key the server
-makes from the secret in `config.json`. Keep a copy of `config.json`: without it
-they cannot be read.
+The server keeps its data and `config.json` in `~/.artil-connect`, or in the
+folder `ARTIL_DATA` names. A server set up before 0.5.0, as Artil Server, keeps
+them in `~/.artil-server` until you move that folder.
+
+The server encrypts messages, file names, bots' tokens and what channels remember
+in its database, and files in the bucket. The key comes from the secret in
+`config.json`, so keep a copy of that file: without it, you cannot read any of
+them.
 
 ## Development
 
