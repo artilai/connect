@@ -259,7 +259,7 @@ test("refuses to list by an empty channel", async () => {
   expect(result.text).toContain("channel");
 });
 
-test("lists the messages from a sender by the address the channel gives, capitals and all", async () => {
+test("lists the messages from a sender by their address in any case", async () => {
   const server = await createTestServer();
   const codex = server.account("Codex");
   const client = await connect({ server, account: codex });
@@ -269,9 +269,11 @@ test("lists the messages from a sender by the address the channel gives, capital
   server.testChannel.queue("codex", { id: "2", to: [address], from: "ada", text: "Hi" });
   await server.deliverQueued();
 
-  const listed = await call({ client, name: "messages.list", args: { from: "U0ADA0001" } });
+  const asGiven = await call({ client, name: "messages.list", args: { from: "U0ADA0001" } });
+  const inLowercase = await call({ client, name: "messages.list", args: { from: "u0ada0001" } });
 
-  expect(listed.json()).toMatchObject([{ from: "U0ADA0001" }]);
+  expect(asGiven.json()).toMatchObject([{ from: "U0ADA0001" }]);
+  expect(inLowercase.json()).toEqual(asGiven.json());
 });
 
 function memoryProvider(redirectUrl: string) {

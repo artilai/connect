@@ -12,6 +12,7 @@ import type { AccountEnv } from "../accounts/schema";
 import type { ChannelsService } from "../channels/service";
 import type { FileLinks } from "../files/schema";
 import {
+  addressSchema,
   directionSchema,
   draftSchema,
   messageListLimit,
@@ -35,11 +36,7 @@ const listSchema = z.object({
     .min(1, "Limit must be at least 1")
     .max(messageListLimit, `Limit must be at most ${messageListLimit}`)
     .exactOptional(),
-  counterpart: z
-    .string()
-    .trim()
-    .min(1)
-    .max(320)
+  counterpart: addressSchema
     .exactOptional()
     .describe("Keep the messages from or to this address or chat"),
   before: z

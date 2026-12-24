@@ -6,7 +6,7 @@ import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { AppError } from "@artil/errors";
 
-import { eqIfGiven, eqOrLowercaseIfGiven } from "../../platform/db/conditions";
+import { eqIfGiven, eqInAnyCaseIfGiven } from "../../platform/db/conditions";
 import type { Database } from "../../platform/db/connection";
 import { messages } from "../../platform/db/schema";
 import type { MessageFilter, MessageRow } from "./schema";
@@ -159,7 +159,7 @@ export class MessageSearch {
           eqIfGiven(entries.accountId, accountId),
           eqIfGiven(entries.channel, channel),
           eqIfGiven(entries.direction, direction),
-          eqOrLowercaseIfGiven(entries.counterpart, counterpart),
+          eqInAnyCaseIfGiven(entries.counterpart, counterpart),
         ),
       )
       .orderBy(sql`rank`, sql`rowid desc`)
