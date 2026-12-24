@@ -259,6 +259,23 @@ test("refuses to list by an empty channel", async () => {
   expect(result.text).toContain("channel");
 });
 
+test("lists the messages from a sender by their address in any case", async () => {
+  const server = await createTestServer();
+  const codex = server.account("Codex");
+  const client = await connect({ server, account: codex });
+  const address = await server.connectAddress({ account: codex, word: "codex" });
+
+  server.testChannel.queue("codex", { id: "1", to: [address], from: "U0ADA0001", text: "Hi" });
+  server.testChannel.queue("codex", { id: "2", to: [address], from: "ada", text: "Hi" });
+  await server.deliverQueued();
+
+  const asGiven = await call({ client, name: "messages.list", args: { from: "U0ADA0001" } });
+  const inLowercase = await call({ client, name: "messages.list", args: { from: "u0ada0001" } });
+
+  expect(asGiven.json()).toMatchObject([{ from: "U0ADA0001" }]);
+  expect(inLowercase.json()).toEqual(asGiven.json());
+});
+
 function memoryProvider(redirectUrl: string) {
   let client: StoredOAuthClientInformation | undefined;
   let tokens: StoredOAuthTokens | undefined;

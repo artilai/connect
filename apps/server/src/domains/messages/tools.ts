@@ -16,7 +16,7 @@ import { describeRefusal, type Refusal } from "../access/schema";
 import type { ChannelsService } from "../channels/service";
 import { type FileLinks, toAttachment } from "../files/schema";
 import type { Actor } from "../tokens/schema";
-import { draftSchema, type MessageRecord, searchSchema } from "./schema";
+import { addressSchema, draftSchema, type MessageRecord, searchSchema } from "./schema";
 import type { MessagesService } from "./service";
 
 const listSchema = z.object({
@@ -28,12 +28,7 @@ const listSchema = z.object({
     .exactOptional()
     .describe("Keep the messages that came on this channel"),
   limit: z.number().int().min(1).max(25).default(25).describe("How many to list, from 1 to 25"),
-  from: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .min(1)
-    .max(320)
+  from: addressSchema
     .exactOptional()
     .describe("Keep the messages from this address, or in this group"),
   before: z
