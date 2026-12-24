@@ -4,12 +4,10 @@ import { z } from "zod";
 
 import { AppError } from "@artil/errors";
 
-import { missingChannel } from "../../platform/cloud";
 import { createDraftReader, sendBodyLimit } from "../../platform/http/draft";
 import { jsonResponse } from "../../platform/http/openapi";
 import { readId, validateQuery } from "../../platform/http/validate";
 import type { AccountEnv } from "../accounts/schema";
-import type { ChannelsService } from "../channels/service";
 import type { FileLinks } from "../files/schema";
 import {
   directionSchema,
@@ -82,23 +80,18 @@ const { readDraft, draftForm } = createDraftReader(draftSchema);
 
 type CreateMessageRoutesOptions = {
   messages: MessagesService;
-  channels: ChannelsService;
   fileLinks: FileLinks;
 };
 
-export function createMessageRoutes({ messages, channels, fileLinks }: CreateMessageRoutesOptions) {
+export function createMessageRoutes({ messages, fileLinks }: CreateMessageRoutesOptions) {
   return new Hono<AccountEnv>()
-    .get("/", docs.list, validateQuery(listSchema), (c) => {
-      const filter = c.req.valid("query");
-
-      if (filter.channel && !channels.find(filter.channel)) throw missingChannel(filter.channel);
-
-      return c.json(
+    .get("/", docs.list, validateQuery(listSchema), (c) =>
+      c.json(
         messages
-          .list({ accountId: c.var.account.id, filter })
+          .list({ accountId: c.var.account.id, filter: c.req.valid("query") })
           .map((message) => toMessage(message, fileLinks)),
-      );
-    })
+      ),
+    )
     .get("/:messageId", docs.read, (c) => {
       const id = readId(c.req.param("messageId"));
       const message = id && messages.read({ accountId: c.var.account.id, id });

@@ -249,6 +249,20 @@ test("acts as its own account only", async () => {
   });
 });
 
+test("refuses to list by a channel the server does not have", async () => {
+  const server = await createTestServer();
+  const client = await connect({ server, account: server.account("Codex") });
+
+  const unknown = await call({ client, name: "messages.list", args: { channel: "telegran" } });
+  const cloudOnly = await call({ client, name: "messages.list", args: { channel: "email" } });
+
+  expect(unknown).toMatchObject({ isError: true, text: "This server has no telegran channel" });
+  expect(cloudOnly).toMatchObject({
+    isError: true,
+    text: "Email is only in Artil Cloud (artil.ai)",
+  });
+});
+
 test("refuses to list by an empty channel", async () => {
   const server = await createTestServer();
   const client = await connect({ server, account: server.account("Codex") });
