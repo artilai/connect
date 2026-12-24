@@ -1,5 +1,6 @@
 import { AppError } from "@artil/errors";
 
+import { missingChannel } from "../../platform/cloud";
 import type { AccessService } from "../access/service";
 import type { AccountsService } from "../accounts/service";
 import type { AddressesService } from "../addresses/service";
@@ -141,9 +142,13 @@ export function createMessagesService({
       messagesRepository.listRefusedSenders({ accountId, channel, refusals: [...keptOut] }),
 
     list({ accountId, filter: { search, before, limit, ...narrowing } }: ListOptions) {
+      const { channel } = narrowing;
+
+      if (channel && !channels.find(channel)) throw missingChannel(channel);
+
       const filter = {
         ...narrowing,
-        accountId: isShared(narrowing.channel) ? null : accountId,
+        accountId: isShared(channel) ? null : accountId,
       };
 
       if (!search) return toRecords(messagesRepository.list({ ...filter, before, limit }));
