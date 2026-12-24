@@ -9,6 +9,6 @@ provider: what one account sends, the server delivers to the other.
 | -------------------- | ------------------------------------------- |
 | `@artil/url-channel` | `channel`, the channel every server carries |
 
-Every account has its Message URL, whose address is the account's id, so there
-is nothing to connect. A message goes to one account, named by its name or id,
-with up to 2000 characters and 10 files.
+Every account has a Message URL from the start, with the account's id as its
+address, so there is nothing to connect. A message goes to one account, by its
+name or id, and holds up to 2000 characters and 10 files.

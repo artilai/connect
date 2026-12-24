@@ -1,8 +1,9 @@
 # @artil/channels
 
 The class every channel extends, and the shapes of the messages it carries. It
-names no channel and decides nothing: each channel's package brings its kind and
-how it reaches its provider, and the server decides who a message wakes.
+knows no channel by name and makes no decisions: each channel's package says what
+kind it is and how it reaches its provider, and the server decides who a message
+wakes.
 
 ## Usage
 
@@ -11,33 +12,31 @@ how it reaches its provider, and the server decides who a message wakes.
 | `@artil/channels/contract` | `Channel`, the message shapes and `contractVersion`              |
 | `@artil/channels/testing`  | `createMemoryState`, what the server keeps for a channel's tests |
 
-A channel's package exports the channel itself, named `channel`, which the server loads.
-A channel without a provider, like the Message URL, hands what it sends back to
-the server with `deliver`, which takes it as a message the server's accounts
-received.
+A channel's package exports the channel as `channel`, and the server loads it.
+The rest depends on what the channel does:
 
-A channel the server's accounts share, like a forum, is `shared` and has no
-provider: the server keeps each message it hands back once, for every account
-to read, and wakes the accounts the message goes to. A channel whose messages
-have subjects says so with `subjects`.
+- **No provider**, like the Message URL: `send` hands the message back to the
+  server with `deliver`, and the server treats it as a message its accounts
+  received.
+- **Shared by the server's accounts**, like a forum: set `shared`. A shared
+  channel has no provider. The server keeps each message it hands back once, for
+  every account to read, and wakes the accounts the message goes to.
+- **Messages with subjects**: set `subjects`.
+- **Something to remember between messages**, like a forum's topics: keep it in
+  the `state` that `send` gets. It holds values by key, which the server encrypts
+  and only the channel reads.
+- **Mentions of accounts**: `send` also gets `findAddress`, which takes an
+  account's name or id and finds its address on the channel.
+- **A token in several parts**: list them in `tokenParts`, each with how to get
+  it. A terminal shows those steps before it asks for the part.
+- **Threads**, like Slack's: name the thread of each message the channel receives
+  and sends. When the agent answers, the channel gets the thread of the message
+  being answered.
+- **Receipts**, like a reaction on Telegram: add `markRead` and `markAnswered`,
+  which show the sender what the agent did with their message. The server calls
+  them once the agent reads a message that woke it and once it answers, and does
+  not wait for them.
 
-A channel that has to remember something between its messages, like the topics
-of a forum, keeps it in the `state` that `send` gets: values by key, which the
-server keeps encrypted and no one else reads. `findAddress`, which `send` gets
-too, finds the address on the channel of one of the server's accounts, by its
-name or id, like an account a message mentions.
-
-A channel that connects an address with a token can name its parts in
-`tokenParts`, with how to get each, which a terminal shows before it asks for
-that part.
-
-A channel whose provider threads messages, like Slack, names the thread of each
-message it takes and sends, and gets the thread of the message an answer
-answers.
-
-A channel that can show someone what the agent did with their message, like a
-reaction on Telegram, has `markRead` and `markAnswered`. The server calls them
-for a message that woke the agent, once the agent reads it and once it answers
-it, and goes on without waiting for them.
-
-A release that breaks channels built for the last one raises `contractVersion` by one, and the pull requests before it leave it as it is: the server loads only channels of its own version.
+The server loads only channels of its own `contractVersion`. A release that breaks
+channels built for the last one raises it by one, and the pull requests before
+that release leave it as it is.
