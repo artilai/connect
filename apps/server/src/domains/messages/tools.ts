@@ -31,7 +31,6 @@ const listSchema = z.object({
   from: z
     .string()
     .trim()
-    .toLowerCase()
     .min(1)
     .max(320)
     .exactOptional()

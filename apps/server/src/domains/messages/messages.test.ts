@@ -694,3 +694,37 @@ test("finds the account's messages that hold the words searched for", async () =
     "The release notes",
   ]);
 });
+
+test("lists the messages from a sender or in a group by the address the channel gives, capitals and all", async () => {
+  const server = await createTestServer();
+  const codex = server.account("Codex");
+  const address = await server.connectAddress({ account: codex, word: "codex" });
+  const person = "U0ADA0001";
+  const friends = { address: "G0FRIENDS1", name: null };
+
+  server.testChannel.queue("codex", { id: "1", to: [address], from: person, text: "Deploy it" });
+  server.testChannel.queue("codex", {
+    id: "2",
+    to: [address],
+    from: person,
+    group: friends,
+    text: "Deploy the release",
+  });
+  server.testChannel.queue("codex", { id: "3", to: [address], from: "ada", text: "Deploy" });
+  await server.deliverQueued();
+
+  async function listed(query: string) {
+    const response = await codex.call(`/api/agents/${codex.id}/messages?${query}`);
+
+    return z
+      .array(z.object({ text: z.string() }).loose())
+      .parse(await response.json())
+      .map(({ text }) => text);
+  }
+
+  expect(await listed("counterpart=U0ADA0001")).toEqual(["Deploy it"]);
+  expect(await listed("counterpart=G0FRIENDS1")).toEqual(["Deploy the release"]);
+  expect(await listed("counterpart=G0FRIENDS1&search=deploy")).toEqual(["Deploy the release"]);
+  expect(await listed("counterpart=Ada")).toEqual(["Deploy"]);
+  expect(await listed("counterpart=Ada&search=deploy")).toEqual(["Deploy"]);
+});

@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, isNotNull, lt, max, or, type SQL } from "drizzle-orm";
 
-import { eqIfGiven } from "../../platform/db/conditions";
+import { eqIfGiven, eqOrLowercaseIfGiven } from "../../platform/db/conditions";
 import type { Database } from "../../platform/db/connection";
 import { messages } from "../../platform/db/schema";
 import type { Refusal } from "../access/schema";
@@ -94,7 +94,7 @@ export function createMessagesRepository(db: Database) {
             owned,
             eqIfGiven(messages.channel, channel),
             eqIfGiven(messages.direction, direction),
-            eqIfGiven(messages.counterpart, counterpart),
+            eqOrLowercaseIfGiven(messages.counterpart, counterpart),
             anchor && olderThan(anchor),
           ),
         )
