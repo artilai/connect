@@ -58,7 +58,7 @@ export function createAddressCommands({
     out(
       [
         `${address.value} now reaches ${account.name} on ${channel.name}.`,
-        `Only the server's accounts wake ${account.name} there; let someone in with:`,
+        `Only the server's accounts can wake ${account.name} there; let someone else wake it with:`,
         `  artil-connect account allow ${shellQuoted(account.name)} <${channel.labels.contact}> --channel ${kind}`,
       ].join("\n"),
     );
@@ -73,7 +73,11 @@ export function createAddressCommands({
 
     if (!address) return out(`${account.name} has no ${channel.name} address.`);
 
-    if (!(await confirm(`Disconnect ${address.value} from ${account.name}?`))) {
+    if (
+      !(await confirm(
+        `Disconnect ${address.value} from ${account.name}? Messages sent there will no longer reach ${account.name}.`,
+      ))
+    ) {
       return out("Nothing changed.");
     }
 

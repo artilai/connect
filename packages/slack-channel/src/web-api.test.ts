@@ -118,7 +118,7 @@ test("refuses tokens of two different apps", async () => {
   await expect(slack.connect(tokens)).rejects.toMatchObject({
     code: "invalid_input",
     message:
-      "The bot token and the app-level token belong to different Slack apps; give both of one app",
+      "The bot token and the app-level token belong to different Slack apps; use both from the same app",
   });
   socket.stop();
 });

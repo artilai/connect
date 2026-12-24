@@ -55,6 +55,6 @@ test("says what Funnel needs when it does not start", async () => {
   });
 
   await expect(tailscale.open(4747)).rejects.toThrow(
-    /Tailscale Funnel did not start: Funnel not available; HTTPS must be enabled\..+MagicDNS/v,
+    /Could not start Tailscale Funnel: Funnel not available; HTTPS must be enabled\..+MagicDNS/v,
   );
 });

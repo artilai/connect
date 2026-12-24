@@ -464,7 +464,10 @@ function replyParameters(replyTo: string | null): ReplyParameters | undefined {
 }
 
 function invalidToken() {
-  return new AppError({ code: "invalid_input", message: "Telegram does not know that bot token" });
+  return new AppError({
+    code: "invalid_input",
+    message: "Telegram does not recognize that bot token; copy it again from @BotFather",
+  });
 }
 
 function sameSecret(given: string, expected: string) {

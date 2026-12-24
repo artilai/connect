@@ -39,7 +39,9 @@ export class SetupStopped extends Error {
 }
 
 function stopSetup(): never {
-  cancel("Setup stopped; nothing more was saved.");
+  cancel(
+    "Setup stopped. The accounts and channels you added are saved; continue with: artil-connect setup",
+  );
   throw new SetupStopped("Setup stopped");
 }
 
@@ -142,7 +144,7 @@ async function setUpChannel({ context, channel, readSecret }: SetUpChannelOption
 
     const sender = requireAnswer(
       await text({
-        message: `Who may wake ${account.name} on ${channel.name}? Give a ${channel.name} ${channel.labels.contact}; leave it empty to let them in once they write`,
+        message: `Who can wake ${account.name} on ${channel.name}? Enter their ${channel.name} ${channel.labels.contact}, or leave it empty and choose after they write`,
         defaultValue: "",
       }),
     ).trim();
@@ -175,7 +177,7 @@ async function askS3Settings(current: S3Settings | null): Promise<S3Settings> {
       placeholder: "https://<account>.r2.cloudflarestorage.com",
       initialValue: current?.endpoint ?? "",
       validate: (value) =>
-        URL.canParse(value?.trim() ?? "") ? undefined : "Give the endpoint's URL",
+        URL.canParse(value?.trim() ?? "") ? undefined : "Enter a full URL, starting with https://",
     }),
   );
 
@@ -219,8 +221,7 @@ async function askS3Settings(current: S3Settings | null): Promise<S3Settings> {
 async function setUpFiles(config: Config): Promise<S3Settings | null> {
   const useBucket = requireAnswer(
     await confirm({
-      message:
-        "Keep the files messages bring in an S3-compatible bucket? Without one, files are off",
+      message: "Store the files in messages in an S3-compatible bucket? Without one, files are off",
       initialValue: config.s3 !== null,
     }),
   );
@@ -234,12 +235,12 @@ async function setUpFiles(config: Config): Promise<S3Settings | null> {
 
   try {
     await checkStore(createS3Store(settings));
-    progressSpinner.stop("The bucket takes files");
+    progressSpinner.stop("The bucket works, and files are on");
 
     return settings;
   } catch (cause) {
     progressSpinner.error(
-      `The bucket did not take a file: ${errorMessage(cause, String(cause))}. Files stay off.`,
+      `Could not save a file to the bucket: ${errorMessage(cause, String(cause))}. Files stay off; try again with: artil-connect setup`,
     );
 
     return null;
@@ -251,7 +252,7 @@ type SetUpModeOptions = { config: Config; tailscale?: Tailscale };
 async function setUpMode({ config, tailscale }: SetUpModeOptions) {
   const mode = requireAnswer(
     await select({
-      message: "Who reaches this server?",
+      message: "Who can reach this server?",
       initialValue: config.public ? "public" : "local",
       options: [
         { value: "local", label: "Only this computer" },
@@ -268,7 +269,7 @@ async function setUpMode({ config, tailscale }: SetUpModeOptions) {
 
   if (!tailscale) {
     log.warn(
-      "Tailscale is not installed; install it from https://tailscale.com/download and run setup again. The server stays local.",
+      "Tailscale is not installed, so the server stays on this computer. Install it from https://tailscale.com/download, then run: artil-connect setup",
     );
 
     return { public: false, password: config.password };
@@ -277,7 +278,7 @@ async function setUpMode({ config, tailscale }: SetUpModeOptions) {
   try {
     log.info(`The server will be at ${await tailscale.publicUrl()}`);
   } catch (cause) {
-    log.warn(`${errorMessage(cause, String(cause))}. The server stays local.`);
+    log.warn(`${errorMessage(cause, String(cause))}. The server stays on this computer.`);
 
     return { public: false, password: config.password };
   }
@@ -285,14 +286,17 @@ async function setUpMode({ config, tailscale }: SetUpModeOptions) {
   const keepPassword =
     config.password !== null &&
     requireAnswer(
-      await confirm({ message: "Keep the sign-in page's password?", initialValue: true }),
+      await confirm({
+        message: "Keep the current password for the sign-in page?",
+        initialValue: true,
+      }),
     );
 
   if (keepPassword) return { public: true, password: config.password };
 
   const newPassword = requireAnswer(
     await password({
-      message: "A password for the sign-in page, which anyone who signs in as an account types",
+      message: "Choose a password for the sign-in page; everyone who signs in has to enter it",
       validate: validatePassword,
     }),
   );
@@ -305,7 +309,7 @@ async function installArtilCli(artil: ArtilCli) {
 
   const installNow = requireAnswer(
     await confirm({
-      message: "Install the artil CLI, which agents talk through?",
+      message: "Install the artil CLI? Agents send and receive messages with it",
       initialValue: true,
     }),
   );

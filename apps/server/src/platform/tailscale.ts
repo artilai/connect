@@ -39,7 +39,7 @@ export function createTailscale({ run }: CreateTailscaleOptions) {
     const status = result.code === 0 ? parseStatus(result.stdout) : undefined;
 
     if (!status)
-      throw new TailscaleError(`Tailscale could not tell its status: ${describeFailure(result)}`);
+      throw new TailscaleError(`Could not read Tailscale's status: ${describeFailure(result)}`);
 
     const hostName = status.Self?.DNSName.replace(/\.$/v, "");
 
@@ -67,7 +67,7 @@ export function createTailscale({ run }: CreateTailscaleOptions) {
 
       if (result.code !== 0) {
         throw new TailscaleError(
-          `Tailscale Funnel did not start: ${describeFailure(result)}. Funnel needs MagicDNS and HTTPS certificates on in the tailnet, and on macOS the open-source Tailscale app.`,
+          `Could not start Tailscale Funnel: ${describeFailure(result)}. Turn on MagicDNS and HTTPS certificates in your tailnet, and on macOS use the open-source Tailscale app.`,
         );
       }
 

@@ -15,9 +15,8 @@ export function registerMeTools({ server, actor, runTool, addresses }: RegisterM
   server.registerTool(
     "status",
     {
-      ...withTitle("Show the agent account", readOnlyHints),
-      description:
-        "Show the agent account these tools act as, with the addresses people reach it at.",
+      ...withTitle("Show the agent", readOnlyHints),
+      description: "Show the agent these tools act as, with the addresses people reach it at.",
     },
     () =>
       runTool(() => ({

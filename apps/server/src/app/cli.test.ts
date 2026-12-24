@@ -116,7 +116,7 @@ test("signs an account out of a client by a name in any case, letters beyond ASC
     "Signed Codex out of école.",
   );
   expect(await cli(dataDir, "account", "revoke", "Codex", "all")).toBe(
-    "Codex is signed in to no client.",
+    "Codex is not signed in to any client.",
   );
 });
 
@@ -128,28 +128,28 @@ test("signs an account out of one client by name, or out of all", async () => {
   await cli(dataDir, "account", "token", "Codex", "server");
 
   await expect(cli(dataDir, "account", "revoke", "Codex", "MacBook")).rejects.toThrow(
-    "Sign Codex out of MacBook? Give --yes to go ahead outside a terminal",
+    "Sign Codex out of MacBook? Add --yes to confirm outside a terminal",
   );
   expect(await cli(dataDir, "account", "revoke", "Codex", "MacBook", "--yes")).toBe(
     "Signed Codex out of MacBook.",
   );
   await expect(cli(dataDir, "account", "revoke", "Codex", "macbook", "-y")).rejects.toThrow(
-    "Codex has no client macbook; it has server",
+    "Codex is not signed in to macbook; it is signed in to server",
   );
   await expect(cli(dataDir, "account", "token", "Codex", "All")).rejects.toThrow(
-    "Name the token after where it signs in, like macbook, and not all",
+    "Name the token after the computer it signs in on, like macbook; the name cannot be all",
   );
 
   await cli(dataDir, "account", "token", "Codex", "laptop");
 
   await expect(cli(dataDir, "account", "revoke", "Codex", "all")).rejects.toThrow(
-    "Sign Codex out of all 2 of its clients? Give --yes",
+    "Sign Codex out of all 2 of its clients? Add --yes",
   );
   expect(await cli(dataDir, "account", "revoke", "Codex", "all", "--yes")).toBe(
     "Signed Codex out of 2 clients.",
   );
   expect(await cli(dataDir, "account", "revoke", "Codex", "all")).toBe(
-    "Codex is signed in to no client.",
+    "Codex is not signed in to any client.",
   );
 });
 
@@ -159,7 +159,7 @@ test("removes an account only once it is told yes", async () => {
   await cli(dataDir, "account", "create", "Codex");
 
   await expect(cli(dataDir, "account", "remove", "Codex")).rejects.toThrow(
-    "Remove Codex with its messages and sign-ins? Give --yes to go ahead outside a terminal",
+    "Remove Codex with its messages and sign-ins? This cannot be undone. Add --yes to confirm outside a terminal",
   );
   expect(await cli(dataDir, "account", "remove", "Codex", "--yes")).toBe(
     "Removed Codex, with its messages and sign-ins.",
@@ -286,13 +286,13 @@ test("says what holds the port it would take", async () => {
     await cli(dataDir, "set", "--port", String(port));
 
     await expect(cli(dataDir)).rejects.toThrow(
-      `Port ${port} is taken, maybe by another Artil Connect server: stop it, or move this one with artil-connect set --port <port>`,
+      `Port ${port} is in use, maybe by another Artil Connect server; stop that one, or choose another port with: artil-connect set --port <port>`,
     );
 
     await writeFile(pathsIn(dataDir).running, JSON.stringify({ pid: process.pid, port }));
 
     await expect(cli(dataDir)).rejects.toThrow(
-      `Artil Connect already runs from this data folder, on port ${port}; see artil-connect status`,
+      `Artil Connect is already running from this data folder, on port ${port}; see it with: artil-connect status`,
     );
   } finally {
     await holder.stop(true);
@@ -334,10 +334,10 @@ test("changes the server's mode, port and password with set", async () => {
   );
   expect(await readConfig(pathsIn(dataDir))).toMatchObject({ port: 4848, public: false });
   await expect(cli(dataDir, "set", "--public")).rejects.toThrow(
-    "Public mode needs a password for the sign-in page; give --password too",
+    "Public mode needs a password for the sign-in page; add --password",
   );
   await expect(pipeInto({ dataDir, stdin: "short\n" }, "set", "--password")).rejects.toThrow(
-    "A password the sign-in page asks for: Use at least 8 characters",
+    "New password for the sign-in page: Use at least 8 characters",
   );
   expect(await pipeInto({ dataDir, stdin: "correct horse\n" }, "set", "--password")).toBe(
     "The sign-in page asks for the new password from now on.",
@@ -350,9 +350,11 @@ test("changes the server's mode, port and password with set", async () => {
     "The server stays on this computer from its next start.",
   );
   await expect(cli(dataDir, "set", "--public", "--local")).rejects.toThrow(
-    "The server is either --public or --local",
+    "Choose either --public or --local, not both",
   );
-  await expect(cli(dataDir, "set", "--port", "seven")).rejects.toThrow("seven is not a port");
+  await expect(cli(dataDir, "set", "--port", "seven")).rejects.toThrow(
+    "seven is not a port; use a number from 1 to 65535",
+  );
   await expect(cli(dataDir, "set", "--channel", "test")).rejects.toThrow(
     "This command takes no --channel",
   );
@@ -391,7 +393,7 @@ test("adds a sender to an account's list on the channel it names", async () => {
   await cli(dataDir, "account", "create", "Codex");
 
   expect(await cli(dataDir, "account", "allow", "Codex", "@AdaLovelace", "--channel", "test")).toBe(
-    "@adalovelace now wakes Codex on Test.",
+    "@adalovelace can now wake Codex on Test.",
   );
 
   expect(await cli(dataDir, "account", "list")).toContain("woken on Test by @adalovelace");
@@ -399,10 +401,10 @@ test("adds a sender to an account's list on the channel it names", async () => {
     cli(dataDir, "account", "allow", "Codex", "not a sender!", "--channel", "test"),
   ).rejects.toThrow("not a sender! is not a Test name, @handle or -group");
   await expect(cli(dataDir, "account", "allow", "Codex", "@AdaLovelace")).rejects.toThrow(
-    "Codex is connected to no channel; name one with --channel",
+    "Codex is not connected to a channel; choose one with --channel",
   );
   expect(await cli(dataDir, "account", "allow", "Codex", "--channel", "test", "--", "-10042")).toBe(
-    "-10042 now wakes Codex on Test.",
+    "-10042 can now wake Codex on Test.",
   );
 });
 
@@ -413,7 +415,7 @@ test("lets anyone, the team beside the list, or only the list wake an agent on a
   await cli(dataDir, "account", "create", "Codex");
 
   expect(await cli(dataDir, "account", "disallow", "Codex", "team", ...onTest)).toBe(
-    "Only Codex's list now wakes it on Test.\nNo one is on it yet; add someone with:\n  artil-connect account allow Codex <sender> --channel test",
+    "Only the senders on Codex's list can now wake it on Test.\nNo one is on it yet; add someone with:\n  artil-connect account allow Codex <sender> --channel test",
   );
   expect(await cli(dataDir, "account", "list")).toContain("woken on Test by no one");
 
@@ -421,18 +423,18 @@ test("lets anyone, the team beside the list, or only the list wake an agent on a
 
   expect(await cli(dataDir, "account", "list")).toContain("woken on Test only by @adalovelace");
   expect(await cli(dataDir, "account", "allow", "Codex", "Anyone", ...onTest)).toBe(
-    "Anyone now wakes Codex on Test.",
+    "Anyone can now wake Codex on Test.",
   );
   expect(await cli(dataDir, "account", "list")).toContain("woken on Test by anyone");
   expect(await cli(dataDir, "account", "allow", "Codex", "team", ...onTest)).toBe(
-    "Anyone wakes Codex on Test.",
+    "Anyone can wake Codex on Test.",
   );
   expect(await cli(dataDir, "account", "disallow", "Codex", "@AdaLovelace", ...onTest)).toBe(
-    "@adalovelace is off Codex's list on Test.",
+    "@adalovelace is no longer on Codex's list on Test.",
   );
   await cli(dataDir, "account", "allow", "Codex", "@AdaLovelace", ...onTest);
   expect(await cli(dataDir, "account", "disallow", "Codex", "anyone", ...onTest)).toBe(
-    "The server's accounts and Codex's list now wake it on Test.",
+    "The server's accounts and the senders on Codex's list can now wake it on Test.",
   );
   expect(await cli(dataDir, "account", "list")).toContain("woken on Test by @adalovelace");
   await expect(
@@ -449,7 +451,7 @@ test("lists the server's accounts by name at the Message URL", async () => {
   await cli(dataDir, "account", "disallow", "Codex", "team", ...onUrl);
 
   expect(await cli(dataDir, "account", "allow", "Codex", "claude", ...onUrl)).toBe(
-    "Claude now wakes Codex on Message URL.",
+    "Claude can now wake Codex on Message URL.",
   );
   expect(await cli(dataDir, "account", "list")).toContain("woken on Message URL only by Claude");
   await expect(cli(dataDir, "account", "allow", "Codex", "nobody", ...onUrl)).rejects.toThrow(
@@ -519,20 +521,20 @@ test("connects an account to a channel the config loads, and disconnects it", as
   await loadEchoChannel(dataDir);
 
   await expect(cli(dataDir, "account", "connect", "Codex", "echo")).rejects.toThrow(
-    "Not a terminal, so pipe it in: Echo token",
+    "Pipe this in, or run the command in a terminal: Echo token",
   );
   await expect(cli(dataDir, "account", "connect", "Codex", "url")).rejects.toThrow(
     "Every account has its Message URL already; there is nothing to connect or disconnect",
   );
   expect(await pipeInto({ dataDir, stdin: "hi\n" }, "account", "connect", "Codex", "echo")).toBe(
-    "echo:hi now reaches Codex on Echo.\nOnly the server's accounts wake Codex there; let someone in with:\n  artil-connect account allow Codex <name> --channel echo",
+    "echo:hi now reaches Codex on Echo.\nOnly the server's accounts can wake Codex there; let someone else wake it with:\n  artil-connect account allow Codex <name> --channel echo",
   );
   expect(await cli(dataDir, "account", "list")).toContain("Echo echo:hi");
   expect(await cli(dataDir, "account", "allow", "Codex", "ada")).toBe(
-    "ada now wakes Codex on Echo.",
+    "ada can now wake Codex on Echo.",
   );
   await expect(cli(dataDir, "account", "disconnect", "Codex", "echo")).rejects.toThrow(
-    "Disconnect echo:hi from Codex? Give --yes to go ahead outside a terminal",
+    "Disconnect echo:hi from Codex? Messages sent there will no longer reach Codex. Add --yes to confirm outside a terminal",
   );
   expect(await cli(dataDir, "account", "disconnect", "Codex", "echo", "--yes")).toBe(
     "echo:hi no longer reaches Codex.",

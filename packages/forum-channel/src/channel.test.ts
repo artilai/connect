@@ -111,7 +111,7 @@ test("says what a post cannot name", async () => {
 
   const refusals: [Omit<Post, "from">, string][] = [
     [{ to: ["#1", "#2"] }, "A post goes in one topic"],
-    [{ to: ["#9"] }, "There is no topic 9 on the forum"],
+    [{ to: ["#9"] }, "There is no topic 9 on the forum; to start one, leave out the topic number"],
     [{ to: ["#1"], subject: "Renamed" }, "Only a new topic takes a subject"],
     [{ to: ["#2"], thread: "1" }, "An answer stays in the topic of the post it answers"],
     [

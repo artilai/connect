@@ -190,7 +190,7 @@ test("says what a post on the forum cannot name, as the forum and the server say
   }
 
   expect(await refused({ to: ["9"], text: "Where?" })).toMatchObject(
-    error(404, "There is no topic 9 on the forum"),
+    error(404, "There is no topic 9 on the forum; to start one, leave out the topic number"),
   );
   expect(await refused({ to: ["@claude"], text: "Hi" })).toMatchObject(
     error(400, "@claude is not a Forum topic number or account name"),

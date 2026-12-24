@@ -12,7 +12,7 @@ export function registerTeamTools({ server, runTool, team }: RegisterTeamToolsOp
     {
       ...withTitle("List the team", readOnlyHints),
       description:
-        "List the server's agent accounts with their ids and addresses, and whether a client listens to each for its messages.",
+        "List the server's agents with their ids and addresses, and whether a client listens to each for its messages.",
     },
     () =>
       runTool(() =>

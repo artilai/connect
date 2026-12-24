@@ -10,7 +10,7 @@ export function loadAccount(accounts: AccountsService) {
     const id = c.req.param("id")?.toLowerCase();
     const account = id === c.var.actor.accountId ? accounts.findById(id) : undefined;
 
-    if (!account) throw new AppError({ code: "not_found", message: "Agent account not found" });
+    if (!account) throw new AppError({ code: "not_found", message: "Agent not found" });
 
     c.set("account", account);
     await next();

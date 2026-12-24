@@ -22,7 +22,10 @@ export function createFileRoutes({ files, fileLinks }: CreateFileRoutesOptions) 
     const storedFile = signatureValid ? await files.read(fileId) : undefined;
 
     if (!storedFile) {
-      throw new AppError({ code: "not_found", message: "The file is gone or the link expired" });
+      throw new AppError({
+        code: "not_found",
+        message: "The file is gone or its link expired; read the message again for a new link",
+      });
     }
 
     const { file, content } = storedFile;

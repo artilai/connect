@@ -170,7 +170,7 @@ export function registerMessageTools({
     {
       ...withTitle("List messages", readOnlyHints),
       description:
-        "List the messages the agent account received, newest first. A refused message did not wake the agent, and its reason says why; a received one's admission says whether its sender is on the team, on the channel's list, or anyone else. On a channel the server's accounts share, it lists every account's messages.",
+        "List the messages the agent received, newest first. A refused message did not wake the agent, and its reason says why; a received one's admission says whether its sender is on the team, on the channel's list, or anyone else. On a channel the server's accounts share, it lists every account's messages.",
       inputSchema: listSchema,
     },
     ({ agent, from, ...filter }) =>
@@ -193,7 +193,7 @@ export function registerMessageTools({
     {
       ...withTitle("Read a message", readOnlyHints),
       description:
-        "Read a message the agent account received or sent, with its text and the files it came with. Each file has a download link that works for 15 minutes with no sign-in; read the message again for a fresh one.",
+        "Read a message the agent received or sent, with its text and the files it came with. Each file has a download link that works for 15 minutes with no sign-in; read the message again for a fresh one.",
       inputSchema: readSchema,
     },
     ({ agent, id }) =>
@@ -214,7 +214,7 @@ export function registerMessageTools({
     {
       ...withTitle("Send a message", sendingHints),
       description:
-        "Send a message from the agent account. To answer one, give its id in replyTo: the answer goes back the way it came. To start a conversation, give a channel and recipients in to. Files to send go in attachments. On a channel the server's accounts share, every account reads the message, and to may name no one.",
+        "Send a message from the agent. To answer one, give its id in replyTo: the answer goes back the way it came. To start a conversation, give a channel and recipients in to. Files to send go in attachments. On a channel the server's accounts share, every account reads the message, and to may name no one.",
       inputSchema: sendSchema,
     },
     ({ agent, ...draft }) =>

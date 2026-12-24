@@ -67,13 +67,13 @@ export function SignInPage({
     <Layout title="Sign in to Artil Connect">
       <h1>Sign in to Artil Connect</h1>
       <p>
-        <strong>{client}</strong> wants to sign in as one of this server's accounts. It gets the
-        answer at <code>{redirectHost}</code>.
+        <strong>{client}</strong> wants to sign in as one of this server's accounts. Your answer
+        goes to <code>{redirectHost}</code>.
       </p>
       <form method="post">
         {accounts.length === 0 ? (
           <p>
-            This server has no accounts yet. Make one on the server with{" "}
+            This server has no accounts yet. Create one on the server's computer with{" "}
             <code>artil-connect account create &lt;name&gt;</code>, then sign in again.
           </p>
         ) : (
@@ -119,7 +119,9 @@ export function ExpiredPage() {
   return (
     <Layout title="Sign-in expired">
       <h1>This sign-in has expired</h1>
-      <p>It was used already or waited too long. Start signing in again from the client.</p>
+      <p>
+        It was already used or took too long. Go back to the app you came from and sign in again.
+      </p>
     </Layout>
   );
 }
