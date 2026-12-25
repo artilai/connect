@@ -17,7 +17,7 @@
     },
     "apps/server": {
       "name": "@artil-ai/connect",
-      "version": "0.9.3",
+      "version": "0.9.4",
       "devDependencies": {
         "@artil/channels": "workspace:*",
         "@artil/errors": "workspace:*",
