@@ -263,6 +263,16 @@ test("writes to a person by their email and a channel by its #name, or either by
   expect(parsing.parseRecipient("# launch")).toBeNull();
 });
 
+test("writes to and lists a channel by a #name in any script, without spaces or periods", () => {
+  expect(parsing.parseRecipient("#雑談")).toBe("#雑談");
+  expect(parsing.parseRecipient("#ニュース")).toBe("#ニュース");
+  expect(parsing.parseRecipient("#हिन्दी")).toBe("#हिन्दी");
+  expect(parsing.parseRecipient("#お知らせ・連絡")).toBe("#お知らせ・連絡");
+  expect(parsing.parseSender("#عام")).toBe("#عام");
+  expect(parsing.parseRecipient("#a.b")).toBeNull();
+  expect(parsing.parseRecipient(`#${"a".repeat(81)}`)).toBeNull();
+});
+
 test("lists a sender by their email or member id, or everyone in a channel by its #name", () => {
   expect(parsing.parseSender("ada@example.com")).toBe("ada@example.com");
   expect(parsing.parseSender("u0ada0001")).toBe("U0ADA0001");
