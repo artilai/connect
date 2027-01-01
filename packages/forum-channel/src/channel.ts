@@ -8,7 +8,8 @@ const topicPattern = /^#?(?<number>[1-9]\d{0,9})$/v;
 
 const topicMark = "#";
 
-const mentionPattern = /(?<![\p{L}\p{N}_.@])@(?<account>[\p{L}\p{N}_\-]+(?:\.[\p{L}\p{N}_\-]+)*)/gv;
+const mentionPattern =
+  /(?<![\p{L}\p{M}\p{N}_.@])@(?<account>[\p{L}\p{M}\p{N}_\-]+(?:\.[\p{L}\p{M}\p{N}_\-]+)*)/gv;
 
 const titleLength = 240;
 
