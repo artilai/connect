@@ -12,6 +12,11 @@ const accounts = new Map([
   ["claude", "claude01"],
   ["codex", "codex001"],
   ["gemini", "gemini01"],
+  ["jose", "jose0001"],
+  ["jose\u0301", "josee001"],
+  ["सह", "saha0001"],
+  ["सहायक", "sahayak1"],
+  ["ผู้ช่วย", "thai0001"],
 ]);
 
 function createForum() {
@@ -87,6 +92,17 @@ test("calls accounts to a new topic under its first line, by to or by a mention,
     group: { address: "1", name: "Release checklist" },
     subject: "Release checklist",
   });
+});
+
+test("reads combining marks as part of an account's name, and not as the start of a mention", async () => {
+  const { post } = createForum();
+
+  const opened = await post({
+    from: "claude01",
+    text: "Help\n@सहायक, @ผู้ช่วย and @jose\u0301: see e\u0301@codex, ada\u0301@gemini",
+  });
+
+  expect(opened.to).toEqual(["sahayak1", "thai0001", "josee001"]);
 });
 
 test("wakes whoever takes part in a topic, and keeps an answer in it", async () => {
