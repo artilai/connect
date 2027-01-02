@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { z } from "zod";
 
 import { AppError } from "@artil/errors";
@@ -97,7 +97,7 @@ export function createDraftReader<Schema extends z.ZodType>(schema: Schema) {
     readDraft: documented({
       target: "json",
       schema,
-      middleware: createMiddleware<object, string, DraftInput>(async (c, next) => {
+      middleware: defineMiddleware<object, string, DraftInput>(async (c, next) => {
         const body = multipart.test(c.req.header("content-type") ?? "")
           ? await readForm(c)
           : await readJson(c);
@@ -110,7 +110,7 @@ export function createDraftReader<Schema extends z.ZodType>(schema: Schema) {
     draftForm: documented({
       target: "form",
       schema: formSchema,
-      middleware: createMiddleware((_, next) => next()),
+      middleware: defineMiddleware((_, next) => next()),
     }),
   };
 }

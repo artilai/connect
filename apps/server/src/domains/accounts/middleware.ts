@@ -1,4 +1,4 @@
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 
 import { AppError } from "@artil/errors";
 
@@ -6,7 +6,7 @@ import type { AccountEnv } from "./schema";
 import type { AccountsService } from "./service";
 
 export function loadAccount(accounts: AccountsService) {
-  return createMiddleware<AccountEnv>(async (c, next) => {
+  return defineMiddleware<AccountEnv>(async (c, next) => {
     const id = c.req.param("id")?.toLowerCase();
     const account = id === c.var.actor.accountId ? accounts.findById(id) : undefined;
 

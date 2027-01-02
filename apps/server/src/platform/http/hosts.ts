@@ -1,4 +1,4 @@
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 
 import { AppError } from "@artil/errors";
 
@@ -32,7 +32,7 @@ export function createHosts({ publicUrl }: CreateHostsOptions) {
   return {
     requestOrigin,
 
-    check: createMiddleware(async (c, next) => {
+    check: defineMiddleware(async (c, next) => {
       requestOrigin(c.req.raw);
       await next();
     }),
