@@ -115,7 +115,7 @@ function isCallback(node: Implementation) {
 
   return (
     (parent.type === "CallExpression" || parent.type === "NewExpression") &&
-    parent.arguments.some((argument) => argument === node)
+    parent.arguments.includes(node)
   );
 }
 
